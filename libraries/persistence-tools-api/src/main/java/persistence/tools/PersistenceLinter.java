@@ -19,13 +19,14 @@ package persistence.tools;
 /**
  * Marker interface for all persistence linting operations.
  *
- * <p>This is the root type in the linter hierarchy. Concrete linter
- * contracts such as {@link EntityModelLinter}, {@link NamedObjectParser},
+ * <p>This is the root type in the linter hierarchy. Concrete contracts
+ * such as {@link EntityModelLinter}, {@link NamedQueryLinter}, {@link NamedObjectParser},
  * and {@link SchemaValidator} extend this interface to declare specific
  * build-time validation and static analysis capabilities.</p>
  *
  * @since 2.1.0
  * @see EntityModelLinter
+ * @see NamedQueryLinter
  * @see NamedObjectParser
  * @see SchemaValidator
  */

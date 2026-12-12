@@ -17,18 +17,19 @@
 package persistence.tools;
 
 /**
- * Immutable diagnostic record representing a single JPA mapping or performance
- * issue detected by an {@link EntityModelLinter}.
+ * Immutable diagnostic record representing a single finding reported by an
+ * {@link EntityModelLinter} or {@link NamedQueryLinter}.
  *
  * @param severity      the severity level of the finding (e.g., {@link LintSeverity#ERROR},
  *                      {@link LintSeverity#WARNING}, or {@link LintSeverity#INFO})
  * @param ruleId        the unique identifier of the violated linting rule
  * @param className     the fully qualified name of the inspected entity or embeddable class
- * @param attributeName the name of the offending persistent attribute or field, or {@code null}
- *                      if the finding applies at the class level
- * @param message       a human-readable description of the anti-pattern and suggested remediation
+ * @param attributeName the name of the affected persistent attribute or declaration, or
+ *                      {@code null} if the finding does not apply to a specific attribute or declaration
+ * @param message       a human-readable description of the finding and suggested remediation
  * @since 4.2.0
  * @see EntityModelLinter
+ * @see NamedQueryLinter
  * @see LintSeverity
  */
 public record LintDiagnostic(LintSeverity severity, String ruleId, String className,

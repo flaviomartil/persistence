@@ -18,18 +18,20 @@
  * Core public API contracts and data types for JPersist Persistence Tools.
  *
  * <p>This package defines vendor-agnostic interfaces and descriptors for build-time
- * persistence validation, entity model linting, bytecode enhancement, schema verification,
- * offline DDL export, and named query parsing:</p>
+ * persistence validation, entity model and named-query linting, bytecode enhancement,
+ * schema verification, offline DDL export, and named query parsing:</p>
  *
  * <ul>
  *   <li>{@link persistence.tools.Enhancer} &ndash; contract for performing build-time bytecode
  *       enhancement on compiled JPA entity classes.</li>
  *   <li>{@link persistence.tools.EntityModelLinter} &ndash; inspects the JPA entity metamodel
  *       to statically detect mapping and performance anti-patterns.</li>
+ *   <li>{@link persistence.tools.NamedQueryLinter} &ndash; validates named queries and stored
+ *       procedure declarations discovered on configured entity classes.</li>
  *   <li>{@link persistence.tools.LintDiagnostic} &ndash; immutable record capturing a single
- *       entity model linting finding.</li>
- *   <li>{@link persistence.tools.LintSeverity} &ndash; defines severity levels for entity model
- *       linting diagnostics.</li>
+ *       entity model or named-query linting finding.</li>
+ *   <li>{@link persistence.tools.LintSeverity} &ndash; defines severity levels for persistence
+ *       linting diagnostics, including {@link persistence.tools.LintSeverity#OFF} to suppress a rule.</li>
  *   <li>{@link persistence.tools.NamedObjectParser} &ndash; parses and validates named JPQL
  *       queries and stored procedure declarations against the entity metamodel.</li>
  *   <li>{@link persistence.tools.NamedObjectDescriptor} &ndash; immutable descriptor representing

@@ -22,8 +22,8 @@ import persistence.tools.PersistenceLinter;
  * Base factory interface for all persistence linter factories.
  *
  * <p>This interface defines the common contract shared by all linter
- * factory types ({@link EntityModelLinterFactory}, {@link NamedObjectParserFactory},
- * {@link SchemaValidatorFactory}). Each implementation declares the
+ * factory types ({@link EntityModelLinterFactory}, {@link NamedQueryLinterFactory},
+ * {@link NamedObjectParserFactory}, {@link SchemaValidatorFactory}). Each implementation declares the
  * persistence namespace it supports (e.g.&nbsp;{@code "javax"} or
  * {@code "jakarta"}) so that the correct strategy can be resolved for
  * the target JPA specification version.</p>
@@ -35,6 +35,7 @@ import persistence.tools.PersistenceLinter;
  *
  * <p>In JPMS environments, provider modules declare implementations for
  * specific factory subtypes (e.g.&nbsp;{@code provides persistence.tools.spi.EntityModelLinterFactory},
+ * {@code provides persistence.tools.spi.NamedQueryLinterFactory},
  * {@code provides persistence.tools.spi.NamedObjectParserFactory}, and
  * {@code provides persistence.tools.spi.SchemaValidatorFactory}) in
  * their {@code module-info.java}.</p>
@@ -42,6 +43,7 @@ import persistence.tools.PersistenceLinter;
  * @since 2.1.0
  * @see PersistenceLinter
  * @see EntityModelLinterFactory
+ * @see NamedQueryLinterFactory
  * @see NamedObjectParserFactory
  * @see SchemaValidatorFactory
  */

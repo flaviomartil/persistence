@@ -30,6 +30,6 @@ public class MockJakartaEntityModelLinterFactory extends MockJakartaPersistenceS
 
     @Override
     public EntityModelLinter newEntityModelLinter(List<String> entityClassNames, Map<String, String> settings) {
-        return Collections::emptyList;
+        return severityOverrides -> Collections.emptyList();
     }
 }
