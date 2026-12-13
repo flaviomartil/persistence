@@ -24,8 +24,14 @@
  *   <li>{@link hibernate.base.persistence.tools.AbstractEntityModelLinter} &ndash; Base template
  *       implementation for entity model linting that executes reflection-based structural checks and
  *       delegates JPA-specific metamodel inspection to concrete provider subclasses.</li>
+ *   <li>{@link hibernate.base.persistence.tools.AbstractNamedQueryLinter} &ndash; Base template
+ *       implementation for named-query linting that delegates Hibernate-native validation and applies severity overrides.</li>
  *   <li>{@link hibernate.base.persistence.tools.EntityLintRule} &ndash; Enumeration of standard JPA
- *       entity mapping, structural, and performance anti-pattern rules.</li>
+ *       entity mapping, structural, and performance anti-pattern rules; its diagnostics distinguish
+ *       entity and attribute subjects.</li>
+ *   <li>{@link hibernate.base.persistence.tools.QueryLintRule} &ndash; Enumeration of shared named-query
+ *       and stored-procedure validation and parameter-naming rules, with declaration names retained as
+ *       the subject name for parameter findings.</li>
  *   <li>{@link hibernate.base.persistence.tools.HibernateEnhancerOption} &ndash; Enumeration of
  *       bytecode enhancement configuration options and their associated property keys.</li>
  *   <li>{@link hibernate.base.persistence.tools.HibernateUtil} &ndash; Shared utility methods for

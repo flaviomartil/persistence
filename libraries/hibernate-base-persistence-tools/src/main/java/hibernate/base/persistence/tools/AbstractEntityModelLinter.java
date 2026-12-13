@@ -23,11 +23,7 @@ import persistence.tools.LintSeverity;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * Base template implementation of {@link EntityModelLinter} that executes
@@ -45,6 +41,9 @@ import java.util.Objects;
  * <p>Concrete subclasses implement {@link #lintEntityModel(Class, List)} to apply JPA annotation
  * and Hibernate-specific metamodel inspections for their respective specification versions.</p>
  *
+ * <p>Both common and provider-specific findings are returned with their default severities unless
+ * overridden by rule ID; mappings to {@link LintSeverity#OFF} suppress the corresponding findings.</p>
+ *
  * @since 1.2.0
  * @see EntityModelLinter
  * @see EntityLintRule
@@ -57,11 +56,11 @@ public abstract class AbstractEntityModelLinter implements EntityModelLinter {
 
     /**
      * Constructs a new {@code AbstractEntityModelLinter} with the specified entity class names
-     * and class loader.
+     * and class loader. The entity names are copied into an immutable snapshot.
      *
      * @param entityClassNames the list of fully-qualified entity class names to inspect; must not be {@code null}
      * @param classLoader      the class loader used to load and inspect entity classes; must not be {@code null}
-     * @throws NullPointerException if {@code entityClassNames} or {@code classLoader} is {@code null}
+     * @throws NullPointerException if {@code entityClassNames}, an entity name, or {@code classLoader} is {@code null}
      */
     protected AbstractEntityModelLinter(List<String> entityClassNames, ClassLoader classLoader) {
         this.entityClassNames = List.copyOf(Objects.requireNonNull(entityClassNames, "entityClassNames must not be null"));
@@ -92,6 +91,10 @@ public abstract class AbstractEntityModelLinter implements EntityModelLinter {
      * <p>Executes common structural reflection checks across all configured entity classes and invokes
      * {@link #lintEntityModel(Class, List)} for JPA-specific inspections.</p>
      *
+     * <p>A {@code null} or empty override map leaves default severities unchanged; rules mapped to
+     * {@link LintSeverity#OFF} are omitted from the result.</p>
+     *
+     * @param severityOverrides map of rule IDs to replacement severities; may be {@code null} or empty
      * @return an unmodifiable list of discovered {@link LintDiagnostic} findings
      * @throws IllegalArgumentException if an entity class cannot be loaded by the configured class loader
      */
@@ -109,25 +112,7 @@ public abstract class AbstractEntityModelLinter implements EntityModelLinter {
             lintEntityModel(entityClass, diagnostics);
         }
 
-        if (severityOverrides == null || severityOverrides.isEmpty()) {
-            return Collections.unmodifiableList(diagnostics);
-        }
-
-        List<LintDiagnostic> overridden = new ArrayList<>(diagnostics.size());
-        for (LintDiagnostic diagnostic : diagnostics) {
-            LintSeverity override = severityOverrides.get(diagnostic.ruleId());
-            if (override == LintSeverity.OFF) {
-                continue;
-            }
-            if (override == null || override == diagnostic.severity()) {
-                overridden.add(diagnostic);
-            } else {
-                overridden.add(new LintDiagnostic(override, diagnostic.ruleId(), diagnostic.className(),
-                    diagnostic.attributeName(), diagnostic.message()));
-            }
-        }
-
-        return Collections.unmodifiableList(overridden);
+        return HibernateUtil.applySeverityOverrides(diagnostics, severityOverrides);
     }
 
     /**

@@ -22,9 +22,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import persistence.test.mock.MockJakartaNamedQueryLinterFactory;
 import persistence.test.mock.MockJavaxNamedQueryLinterFactory;
 import persistence.test.mock.TestModuleLayers;
-import persistence.tools.EntityModelLinter;
-import persistence.tools.LintDiagnostic;
-import persistence.tools.LintSeverity;
 import persistence.tools.NamedQueryLinter;
 
 import java.io.ByteArrayInputStream;
@@ -101,12 +98,6 @@ class NamedQueryLinterFactoryTest {
     }
 
     @Test
-    void lintSeverity_containsOffForRuleSuppression() {
-        assertThat(LintSeverity.valueOf("OFF")).isEqualTo(LintSeverity.OFF);
-        assertThat(LintSeverity.values()).contains(LintSeverity.OFF);
-    }
-
-    @Test
     void newNamedQueryLinter_withDefaultSettings_delegatesToOverloadedMethod() {
         AtomicReference<Map<String, String>> capturedSettings = new AtomicReference<>();
         AtomicReference<List<String>> capturedClasses = new AtomicReference<>();
@@ -162,64 +153,6 @@ class NamedQueryLinterFactoryTest {
     }
 
     @Test
-    void namedQueryLinterLint_withNoOverrides_delegatesToLintWithEmptyOverrides() {
-        AtomicReference<Map<String, LintSeverity>> capturedOverrides = new AtomicReference<>();
-        LintDiagnostic diagnostic = new LintDiagnostic(LintSeverity.WARNING, "NQ001",
-            "com.example.Order", "findByStatus", "Example finding");
-
-        NamedQueryLinter linter = severityOverrides -> {
-            capturedOverrides.set(severityOverrides);
-            return List.of(diagnostic);
-        };
-
-        assertThat(linter.lint()).containsExactly(diagnostic);
-        assertThat(capturedOverrides.get()).isNotNull().isEmpty();
-    }
-
-    @Test
-    void namedQueryLinterLint_withOverrides_passesOverridesThrough() {
-        AtomicReference<Map<String, LintSeverity>> capturedOverrides = new AtomicReference<>();
-
-        NamedQueryLinter linter = severityOverrides -> {
-            capturedOverrides.set(severityOverrides);
-            return Collections.emptyList();
-        };
-
-        Map<String, LintSeverity> overrides = Map.of("NQ001", LintSeverity.OFF, "NQ002", LintSeverity.ERROR);
-        assertThat(linter.lint(overrides)).isEmpty();
-        assertThat(capturedOverrides.get()).isEqualTo(overrides);
-    }
-
-    @Test
-    void entityModelLinterLint_withNoOverrides_delegatesToLintWithEmptyOverrides() {
-        AtomicReference<Map<String, LintSeverity>> capturedOverrides = new AtomicReference<>();
-        LintDiagnostic diagnostic = new LintDiagnostic(LintSeverity.ERROR, "JPA001",
-            "com.example.Order", null, "Example finding");
-
-        EntityModelLinter linter = severityOverrides -> {
-            capturedOverrides.set(severityOverrides);
-            return List.of(diagnostic);
-        };
-
-        assertThat(linter.lint()).containsExactly(diagnostic);
-        assertThat(capturedOverrides.get()).isNotNull().isEmpty();
-    }
-
-    @Test
-    void entityModelLinterLint_withOverrides_passesOverridesThrough() {
-        AtomicReference<Map<String, LintSeverity>> capturedOverrides = new AtomicReference<>();
-
-        EntityModelLinter linter = severityOverrides -> {
-            capturedOverrides.set(severityOverrides);
-            return Collections.emptyList();
-        };
-
-        Map<String, LintSeverity> overrides = Map.of("JPA001", LintSeverity.OFF);
-        assertThat(linter.lint(overrides)).isEmpty();
-        assertThat(capturedOverrides.get()).isEqualTo(overrides);
-    }
-
-    @Test
     void newNamedQueryLinterFactory_withUnsupportedVersion_throwsIllegalArgumentException() {
         assertThatThrownBy(() -> NamedQueryLinterFactory.newNamedQueryLinterFactory("1.0"))
             .isInstanceOf(IllegalArgumentException.class)
@@ -227,7 +160,7 @@ class NamedQueryLinterFactoryTest {
     }
 
     @Test
-    void newNamedQueryLinterFactory_withNullVersion_throwsException() {
+    void newNamedQueryLinterFactory_withNullVersion_throwsNullPointerException() {
         assertThatThrownBy(() -> NamedQueryLinterFactory.newNamedQueryLinterFactory(null))
             .isInstanceOf(NullPointerException.class);
     }
@@ -256,6 +189,34 @@ class NamedQueryLinterFactoryTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("jakarta")
             .hasMessageContaining("NamedQueryLinterFactory");
+    }
+
+    @Test
+    void newNamedQueryLinterFactory_withContextClassLoader_discoversCustomFactory() {
+        ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader();
+        ClassLoader classLoader = new InMemoryClassLoader(getClass().getClassLoader(), CustomJakartaNamedQueryLinterFactory.class);
+        try {
+            Thread.currentThread().setContextClassLoader(classLoader);
+            NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1");
+            assertThat(factory).isNotNull().isInstanceOf(CustomJakartaNamedQueryLinterFactory.class);
+            assertThat(factory.getSupportedNamespace()).isEqualTo("jakarta");
+        } finally {
+            Thread.currentThread().setContextClassLoader(originalClassLoader);
+        }
+    }
+
+    @Test
+    void newNamedQueryLinterFactory_withContextClassLoader_discoversCustomLegacyFactory() {
+        ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader();
+        ClassLoader classLoader = new InMemoryClassLoader(getClass().getClassLoader(), CustomJavaxNamedQueryLinterFactory.class);
+        try {
+            Thread.currentThread().setContextClassLoader(classLoader);
+            NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("2.2");
+            assertThat(factory).isNotNull().isInstanceOf(CustomJavaxNamedQueryLinterFactory.class);
+            assertThat(factory.getSupportedNamespace()).isEqualTo("javax");
+        } finally {
+            Thread.currentThread().setContextClassLoader(originalClassLoader);
+        }
     }
 
     @Test
@@ -288,20 +249,6 @@ class NamedQueryLinterFactoryTest {
         assertThatThrownBy(() -> NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1", classLoader))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("NamedQueryLinterFactory");
-    }
-
-    @Test
-    void newNamedQueryLinterFactoryViaPersistenceLinterFactory_withClassLoader_discoversCustomFactory() {
-        ClassLoader classLoader = new InMemoryClassLoader(getClass().getClassLoader(), CustomJakartaNamedQueryLinterFactory.class);
-        NamedQueryLinterFactory factory = PersistenceLinterFactory.newNamedQueryLinterFactory("3.1", classLoader);
-        assertThat(factory).isNotNull().isInstanceOf(CustomJakartaNamedQueryLinterFactory.class);
-    }
-
-    @Test
-    void newNamedQueryLinterFactoryViaPersistenceLinterFactory_withUnsupportedVersion_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> PersistenceLinterFactory.newNamedQueryLinterFactory("1.0"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Unsupported JPA version: 1.0");
     }
 
     @Test

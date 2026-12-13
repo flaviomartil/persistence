@@ -16,76 +16,48 @@
 
 package persistence.tools;
 
-import persistence.tools.spi.NamedQueryLinterFactory;
-
 import java.util.List;
 import java.util.Map;
 
 /**
- * Contract for statically inspecting named JPQL queries and named stored
- * procedure declarations to detect query and performance anti-patterns at
- * build time.
+ * Contract for inspecting named-query and stored-procedure declarations discovered
+ * across configured JPA entity classes.
  *
- * <p>Implementations analyze named queries and stored procedures discovered
- * on the configured entity classes and report structured
- * {@link LintDiagnostic} findings, without requiring a live database
- * connection or application deployment. Typical checks include:</p>
- * <ul>
- *   <li><strong>Query checks:</strong> Invalid JPQL syntax, unknown entity or
- *       attribute references, and unbound query parameters.</li>
- *   <li><strong>Stored procedure checks:</strong> Undeclared procedures and
- *       mismatched parameter declarations.</li>
- * </ul>
- *
- * <p>Findings are returned as {@link LintDiagnostic} records ready for
- * SARIF&nbsp;2.1.0 export, aligned with {@link EntityModelLinter}.</p>
- *
- * <h2>Usage Example</h2>
- * <pre>{@code
- * NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1");
- * NamedQueryLinter linter = factory.newNamedQueryLinter(
- *     List.of("com.example.model.Order", "com.example.model.OrderItem")
- * );
- *
- * List<LintDiagnostic> diagnostics = linter.lint(Map.of("NQ001", LintSeverity.OFF));
- * }</pre>
+ * <p>The checks performed, supported declaration forms, and validation behavior are
+ * provider-specific; consult the provider's documentation for details. Implementations
+ * report findings as structured {@link LintDiagnostic} records. Provider initialization
+ * or metadata bootstrap failures may be reported by exceptions rather than diagnostics.
+ * This contract does not require an implementation to use {@link NamedObjectParser}.</p>
  *
  * @since 4.4.0
  * @see LintDiagnostic
  * @see LintSeverity
- * @see EntityModelLinter
- * @see PersistenceLinter
- * @see NamedQueryLinterFactory
+ * @see persistence.tools.spi.NamedQueryLinterFactory
  */
 public interface NamedQueryLinter extends PersistenceLinter {
 
     /**
-     * Executes static analysis rules across the configured named queries and
-     * stored procedures using default rule severities.
+     * Inspects declarations using each rule's default {@link LintSeverity}.
      *
-     * <p>Delegates to {@link #lint(Map)} with an empty severity override map.</p>
-     *
-     * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection;
-     *         returns an empty list if no anti-patterns are detected
+     * @return an immutable list of findings reported by the implementation; an empty list means
+     *         that no findings were reported, not necessarily that every declaration was checked
      */
     default List<LintDiagnostic> lint() {
         return lint(Map.of());
     }
 
     /**
-     * Executes static analysis rules across the configured named queries and
-     * stored procedures, applying per-rule severity overrides.
+     * Inspects declarations, applying per-rule {@link LintSeverity} overrides to reported findings.
      *
-     * <p>Keys are lint rule identifiers ({@link LintDiagnostic#ruleId()}), values are
-     * the severity to report for that rule. A value of {@link LintSeverity#OFF}
-     * suppresses the rule entirely; any other value promotes or demotes the reported
-     * severity. Rules absent from the map, and a {@code null} or empty map, use the
-     * default severities.</p>
+     * <p>Rules mapped to {@link LintSeverity#OFF} are suppressed and excluded
+     * from the returned diagnostics. Suppression controls reporting; it does not specify whether
+     * the corresponding validation is performed.</p>
      *
-     * @param severityOverrides per-rule severity overrides keyed by rule identifier;
-     *                          may be empty (or {@code null}, treated as empty) for defaults
-     * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection;
-     *         returns an empty list if no anti-patterns are detected
+     * @param severityOverrides map of provider-defined rule IDs to overridden
+     *                          {@link LintSeverity} levels; may be empty or {@code null}, in which
+     *                          case rules use their defaults; a missing rule ID or a {@code null}
+     *                          value also leaves that rule's default severity in effect
+     * @return an immutable list of {@link LintDiagnostic} findings reported by the implementation
      * @since 4.4.0
      */
     List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides);

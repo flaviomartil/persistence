@@ -58,10 +58,8 @@ import java.util.Map;
 public interface EntityModelLinter extends PersistenceLinter {
 
     /**
-     * Executes static analysis rules across the configured entity classes using
-     * default rule severities.
-     *
-     * <p>Delegates to {@link #lint(Map)} with an empty severity override map.</p>
+     * Executes static analysis rules across the configured entity classes using each rule's
+     * default {@link LintSeverity}.
      *
      * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection;
      *         returns an empty list if no anti-patterns are detected
@@ -71,19 +69,16 @@ public interface EntityModelLinter extends PersistenceLinter {
     }
 
     /**
-     * Executes static analysis rules across the configured entity classes, applying
-     * per-rule severity overrides.
+     * Executes static analysis rules across the configured entity classes,
+     * applying per-rule {@link LintSeverity} overrides.
      *
-     * <p>Keys are lint rule identifiers ({@link LintDiagnostic#ruleId()}), values are
-     * the severity to report for that rule. A value of {@link LintSeverity#OFF}
-     * suppresses the rule entirely; any other value promotes or demotes the reported
-     * severity. Rules absent from the map, and a {@code null} or empty map, use the
-     * default severities.</p>
+     * <p>Rules mapped to {@link LintSeverity#OFF} are suppressed and excluded
+     * from the returned diagnostics.</p>
      *
-     * @param severityOverrides per-rule severity overrides keyed by rule identifier;
-     *                          may be empty (or {@code null}, treated as empty) for defaults
-     * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection;
-     *         returns an empty list if no anti-patterns are detected
+     * @param severityOverrides map of rule IDs (e.g., {@code "JPA004"}) to overridden
+     *                          {@link LintSeverity} levels; may be empty or {@code null}, in which
+     *                          case all rules use their default severity
+     * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection
      * @since 4.4.0
      */
     List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides);

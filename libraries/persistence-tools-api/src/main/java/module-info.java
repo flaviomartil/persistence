@@ -2,13 +2,14 @@
  * Defines the public API and Service Provider Interfaces (SPI) for JPersist persistence tools.
  *
  * <p>This module provides vendor-agnostic abstractions and contracts for build-time persistence
- * validation, entity model linting, bytecode enhancement, schema verification, offline DDL export,
- * and named query parsing across JPA specification versions.</p>
+ * validation, entity model and named-query linting, bytecode enhancement, schema verification,
+ * offline DDL export, and named query parsing across JPA specification versions.</p>
  *
  * <h2>Exported Packages</h2>
  * <ul>
- *   <li>{@link persistence.tools} &ndash; User-facing validation, entity model linting, query parsing,
- *       schema verification, offline DDL export, and bytecode enhancement contracts.</li>
+ *   <li>{@link persistence.tools} &ndash; User-facing validation, entity model and named-query linting,
+ *       query parsing, typed lint diagnostics, schema verification, offline DDL export, and bytecode
+ *       enhancement contracts.</li>
  *   <li>{@link persistence.tools.spi} &ndash; Service Provider Interfaces (SPI) and factory discovery
  *       mechanisms for namespace-specific implementations.</li>
  * </ul>

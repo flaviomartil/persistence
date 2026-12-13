@@ -25,27 +25,15 @@ import java.util.Map;
  * Service Provider Interface (SPI) factory for creating {@link NamedQueryLinter}
  * instances bound to a specific JPA specification namespace.
  *
- * <p>Implementations are discovered at runtime through the {@link java.util.ServiceLoader} mechanism.
- * Each implementation declares the persistence namespace it supports (e.g.&nbsp;{@code "javax"}
- * for JPA&nbsp;2.x or {@code "jakarta"} for JPA&nbsp;3.x) so that the correct named query linting strategy can be
- * resolved for the target JPA specification version.</p>
+ * <p>Concrete provider implementations are discovered at runtime via {@link java.util.ServiceLoader}
+ * using the static {@code newNamedQueryLinterFactory} lookup methods.</p>
  *
- * <p>In JPMS environments, provider modules register their implementation with
- * {@code provides persistence.tools.spi.NamedQueryLinterFactory} in {@code module-info.java}.</p>
- *
- * <h2>Usage Example</h2>
- * <pre>{@code
- * NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1");
- * NamedQueryLinter linter = factory.newNamedQueryLinter(
- *     List.of("com.example.model.Customer", "com.example.model.Order"),
- *     Map.of("linter.strict", "true")
- * );
- * List<LintDiagnostic> findings = linter.lint();
- * }</pre>
+ * <p>Settings supplied when creating a linter configure provider-specific behavior. They are
+ * distinct from per-rule severity overrides, which are supplied to
+ * {@link NamedQueryLinter#lint(java.util.Map)}.</p>
  *
  * @since 4.4.0
  * @see NamedQueryLinter
- * @see EntityModelLinterFactory
  * @see PersistenceLinterFactory
  */
 public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
@@ -64,7 +52,8 @@ public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
      * Creates a new {@link NamedQueryLinter} configured with custom provider settings.
      *
      * @param entityClassNames the fully qualified names of the compiled JPA entity classes to inspect
-     * @param settings         provider-specific configuration properties merged over default settings
+     * @param settings         provider-specific configuration properties merged over default settings;
+     *                         these are not per-rule severity overrides
      * @return a configured {@link NamedQueryLinter} instance
      */
     NamedQueryLinter newNamedQueryLinter(List<String> entityClassNames, Map<String, String> settings);
@@ -75,8 +64,8 @@ public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
      *
      * @param jpaVersion the target JPA version string (e.g., {@code "2.2"}, {@code "3.1"})
      * @return the matching {@link NamedQueryLinterFactory} provider
-     * @throws IllegalArgumentException if {@code jpaVersion} is not recognized
-     * @throws IllegalStateException    if no provider is registered for the resolved namespace
+     * @throws IllegalArgumentException if the JPA version is unsupported
+     * @throws IllegalStateException    if no provider matches the resolved namespace
      */
     static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion) {
         return PersistenceLinterFactory.newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class);
@@ -89,8 +78,8 @@ public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
      * @param jpaVersion  the target JPA version string (e.g., {@code "2.2"}, {@code "3.1"})
      * @param classLoader the class loader used to locate provider implementations
      * @return the matching {@link NamedQueryLinterFactory} provider
-     * @throws IllegalArgumentException if {@code jpaVersion} is not recognized
-     * @throws IllegalStateException    if no provider is registered for the resolved namespace
+     * @throws IllegalArgumentException if the JPA version is unsupported
+     * @throws IllegalStateException    if no provider matches the resolved namespace
      */
     static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion, ClassLoader classLoader) {
         return PersistenceLinterFactory.newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class, classLoader);
@@ -103,8 +92,8 @@ public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
      * @param jpaVersion  the target JPA version string (e.g., {@code "2.2"}, {@code "3.1"})
      * @param moduleLayer the module layer used to locate provider implementations
      * @return the matching {@link NamedQueryLinterFactory} provider
-     * @throws IllegalArgumentException if {@code jpaVersion} is not recognized
-     * @throws IllegalStateException    if no provider is registered for the resolved namespace
+     * @throws IllegalArgumentException if the JPA version is unsupported
+     * @throws IllegalStateException    if no provider matches the resolved namespace
      */
     static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion, ModuleLayer moduleLayer) {
         return PersistenceLinterFactory.newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class, moduleLayer);

@@ -19,6 +19,7 @@ package hibernate.javax.persistence.tools;
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 import javax.persistence.*;
 import java.util.List;
@@ -279,6 +280,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA001");
         assertThat(diag.severity()).isEqualTo(LintSeverity.ERROR);
         assertThat(diag.className()).isEqualTo(PrivateConstructorEntity.class.getName());
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ENTITY);
+        assertThat(diag.subjectName()).isEqualTo(getClass().getSimpleName() + "$" + PrivateConstructorEntity.class.getSimpleName());
     }
 
     @Test
@@ -294,7 +297,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA003");
         assertThat(diag.severity()).isEqualTo(LintSeverity.ERROR);
         assertThat(diag.className()).isEqualTo(FinalMethodEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("getId");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("getId");
     }
 
     @Test
@@ -310,7 +314,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA004");
         assertThat(diag.severity()).isEqualTo(LintSeverity.WARNING);
         assertThat(diag.className()).isEqualTo(EagerOneToManyEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("items");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("items");
     }
 
     @Test
@@ -326,7 +331,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA006");
         assertThat(diag.severity()).isEqualTo(LintSeverity.WARNING);
         assertThat(diag.className()).isEqualTo(MissingMappedByOneToManyEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("items");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("items");
     }
 
     @Test
@@ -342,7 +348,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA004");
         assertThat(diag.severity()).isEqualTo(LintSeverity.WARNING);
         assertThat(diag.className()).isEqualTo(EagerManyToManyEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("items");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("items");
     }
 
     @Test
@@ -358,7 +365,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA007");
         assertThat(diag.severity()).isEqualTo(LintSeverity.WARNING);
         assertThat(diag.className()).isEqualTo(UnorderedManyToManyListEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("items");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("items");
     }
 
     @Test
@@ -374,7 +382,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA005");
         assertThat(diag.severity()).isEqualTo(LintSeverity.INFO);
         assertThat(diag.className()).isEqualTo(EagerManyToOneEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("parent");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("parent");
     }
 
     @Test
@@ -390,7 +399,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA005");
         assertThat(diag.severity()).isEqualTo(LintSeverity.INFO);
         assertThat(diag.className()).isEqualTo(EagerOneToOneEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("details");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("details");
     }
 
     @Test
@@ -406,7 +416,8 @@ class HibernateEntityModelLinterTest {
         assertThat(diag.ruleId()).isEqualTo("JPA005");
         assertThat(diag.severity()).isEqualTo(LintSeverity.INFO);
         assertThat(diag.className()).isEqualTo(MethodAnnotatedEntity.class.getName());
-        assertThat(diag.attributeName()).isEqualTo("getParent");
+        assertThat(diag.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diag.subjectName()).isEqualTo("getParent");
     }
 
 }

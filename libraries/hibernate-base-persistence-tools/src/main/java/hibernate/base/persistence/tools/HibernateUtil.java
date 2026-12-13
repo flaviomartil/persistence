@@ -16,6 +16,9 @@
 
 package hibernate.base.persistence.tools;
 
+import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSeverity;
+
 import java.io.*;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -32,7 +35,8 @@ import java.util.stream.Collectors;
  * This class provides shared helper methods for working with Hibernate persistence tools,
  * including merging configuration settings maps across precedence tiers, converting configuration
  * settings maps to strongly-typed enhancer options, converting filesystem references to URLs,
- * and constructing isolated class loaders for inspection of compiled entity classes.
+ * constructing isolated class loaders for inspection of compiled entity classes, and applying
+ * per-rule lint severity overrides.
  * </p>
  *
  * @since 1.0.0
@@ -45,6 +49,50 @@ public class HibernateUtil {
      */
     private HibernateUtil() {
         // Do not create instances of this class
+    }
+
+    /**
+     * Applies per-rule {@link LintSeverity} overrides to a list of
+     * {@link LintDiagnostic} findings.
+     *
+     * <p>Diagnostics whose {@code ruleId} is mapped to {@link LintSeverity#OFF}
+     * are filtered out. Diagnostics mapped to another non-null severity are returned with
+     * the overridden severity. A missing mapping or a mapping to {@code null} preserves the
+     * diagnostic's original severity. A {@code null} override map is treated as empty.</p>
+     *
+     * @param diagnostics       the raw diagnostics produced by a linter; must not be {@code null}
+     * @param severityOverrides map of rule IDs to overridden severities; may be {@code null} or empty
+     * @return an unmodifiable list of filtered and remapped {@link LintDiagnostic} records
+     * @throws NullPointerException if {@code diagnostics} is {@code null}
+     * @since 1.4.0
+     */
+    public static List<LintDiagnostic> applySeverityOverrides(List<LintDiagnostic> diagnostics,
+                                                              Map<String, LintSeverity> severityOverrides) {
+        Objects.requireNonNull(diagnostics, "diagnostics must not be null");
+        if (severityOverrides == null || severityOverrides.isEmpty()) {
+            return List.copyOf(diagnostics);
+        }
+
+        List<LintDiagnostic> result = new ArrayList<>(diagnostics.size());
+        for (LintDiagnostic diagnostic : diagnostics) {
+            LintSeverity override = severityOverrides.get(diagnostic.ruleId());
+            if (override == LintSeverity.OFF) {
+                continue;
+            }
+            if (override != null && override != diagnostic.severity()) {
+                result.add(new LintDiagnostic(
+                    override,
+                    diagnostic.ruleId(),
+                    diagnostic.className(),
+                    diagnostic.subjectType(),
+                    diagnostic.subjectName(),
+                    diagnostic.message()
+                ));
+            } else {
+                result.add(diagnostic);
+            }
+        }
+        return List.copyOf(result);
     }
 
     /**

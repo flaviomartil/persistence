@@ -370,7 +370,7 @@
     }
     (async function syncLatestVersion() {
         const applyVersion = (raw) => {
-            const clean = raw.replace(/^v/i, '');
+            const clean = raw.trim().replace(/^v/i, '');
             document.querySelectorAll('.jpersist-version').forEach(el => el.textContent = 'v' + clean);
             document.querySelectorAll('.jpersist-version-raw').forEach(el => el.textContent = clean);
         };

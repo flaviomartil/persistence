@@ -18,11 +18,10 @@ package persistence.tools;
 
 /**
  * Enumerates the severity levels assigned to {@link LintDiagnostic} findings
- * reported by an {@link EntityModelLinter} or a {@link NamedQueryLinter}.
+ * reported by a persistence linter.
  *
  * <p>Build tools and plugins can use these levels to determine whether to fail
- * the build or emit console warnings. {@link #OFF} is never assigned to a
- * diagnostic; it is used only in per-rule severity overrides to suppress a rule.</p>
+ * the build, emit console warnings, or suppress specific rules via {@link #OFF}.</p>
  *
  * @since 4.2.0
  * @see LintDiagnostic
@@ -32,13 +31,13 @@ package persistence.tools;
 public enum LintSeverity {
 
     /**
-     * Critical mapping error or severe anti-pattern that will likely cause runtime
+     * Critical validation error or severe anti-pattern that will likely cause runtime
      * failures or major performance degradation.
      */
     ERROR,
 
     /**
-     * Suboptimal mapping or potential performance pitfall that should be reviewed.
+     * Potential validation issue or performance pitfall that should be reviewed.
      */
     WARNING,
 
@@ -48,9 +47,7 @@ public enum LintSeverity {
     INFO,
 
     /**
-     * Suppresses a rule when used as a per-rule severity override. Diagnostics
-     * are never reported with this severity; findings for a rule mapped to
-     * {@code OFF} are omitted from the results.
+     * Disables or suppresses the rule so no diagnostics are emitted for it.
      *
      * @since 4.4.0
      */

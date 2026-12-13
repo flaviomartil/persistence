@@ -3,13 +3,15 @@
  *
  * <p>This module provides runtime and build-time persistence tooling for applications targeting
  * legacy Java Persistence specifications (JPA&nbsp;2.0, 2.1, and 2.2). It registers factory implementations
- * for entity model linting, offline DDL schema export, AST query parsing, database schema validation,
+ * for entity model and named-query linting, offline DDL schema export, AST query parsing, database schema validation,
  * and bytecode enhancement using Hibernate&nbsp;5.</p>
  *
  * <h2>Provided Services</h2>
  * <ul>
  *   <li>{@link persistence.tools.spi.EntityModelLinterFactory} &ndash; provided by
  *       {@link hibernate.javax.persistence.tools.provider.HibernateEntityModelLinterFactory}</li>
+ *   <li>{@link persistence.tools.spi.NamedQueryLinterFactory} &ndash; provided by
+ *       {@link hibernate.javax.persistence.tools.provider.HibernateNamedQueryLinterFactory}</li>
  *   <li>{@link persistence.tools.spi.NamedObjectParserFactory} &ndash; provided by
  *       {@link hibernate.javax.persistence.tools.provider.HibernateNamedObjectParserFactory}</li>
  *   <li>{@link persistence.tools.spi.SchemaValidatorFactory} &ndash; provided by
@@ -40,6 +42,9 @@ module io.github.jpersist.tools.hibernate {
     // 4. Register legacy linter and validator factories into the native ServiceLoader
     provides persistence.tools.spi.EntityModelLinterFactory
         with hibernate.javax.persistence.tools.provider.HibernateEntityModelLinterFactory;
+
+    provides persistence.tools.spi.NamedQueryLinterFactory
+        with hibernate.javax.persistence.tools.provider.HibernateNamedQueryLinterFactory;
 
     provides persistence.tools.spi.NamedObjectParserFactory
         with hibernate.javax.persistence.tools.provider.HibernateNamedObjectParserFactory;

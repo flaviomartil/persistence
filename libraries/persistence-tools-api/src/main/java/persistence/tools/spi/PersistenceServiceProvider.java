@@ -25,6 +25,7 @@ import java.util.ServiceLoader;
  * or {@code "javax"}) via {@link #getSupportedNamespace()}. Concrete provider
  * factory interfaces such as {@link EnhancerProvider},
  * {@link EntityModelLinterFactory},
+ * {@link NamedQueryLinterFactory},
  * {@link NamedObjectParserFactory},
  * {@link SchemaValidatorFactory}, and
  * {@link SchemaExporterFactory} extend this interface (or
@@ -45,6 +46,7 @@ import java.util.ServiceLoader;
  * @since 1.0.0
  * @see PersistenceLinterFactory
  * @see EntityModelLinterFactory
+ * @see NamedQueryLinterFactory
  * @see NamedObjectParserFactory
  * @see SchemaValidatorFactory
  * @see SchemaExporterFactory

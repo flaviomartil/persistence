@@ -17,13 +17,16 @@
 /**
  * Jakarta Persistence tool implementations backed by Hibernate ORM&nbsp;6.
  *
- * <p>This package provides bytecode enhancement, entity model linting, offline DDL schema export,
+ * <p>This package provides bytecode enhancement, entity model and named-query linting, offline DDL schema export,
  * semantic query model (SQM) query parsing, and database schema validation components targeting
  * the {@code jakarta.persistence} namespace (JPA&nbsp;3.x):</p>
  *
  * <ul>
  *   <li>{@link hibernate.jakarta.persistence.tools.HibernateEntityModelLinter} &ndash; inspects
  *       Jakarta Persistence entities for structural defects, mapping anti-patterns, and bad practices.</li>
+ *   <li>{@link hibernate.jakarta.persistence.tools.HibernateNamedQueryLinter} &ndash; uses Hibernate's SQM/HQL
+ *       translator and procedure-call metadata to lint named queries, stored procedures, and parameter names;
+ *       findings distinguish declaration and parameter subjects.</li>
  *   <li>{@link hibernate.jakarta.persistence.tools.HibernateSchemaExporter} &ndash; generates
  *       offline database schema DDL scripts ({@code CREATE}, {@code DROP}, or {@code BOTH}) from entity mappings,
  *       supporting modular cross-project DDL export with schema filtering for owned tables.</li>

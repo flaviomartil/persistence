@@ -35,6 +35,7 @@ import persistence.tools.PersistenceLinter;
  *
  * <p>In JPMS environments, provider modules declare implementations for
  * specific factory subtypes (e.g.&nbsp;{@code provides persistence.tools.spi.EntityModelLinterFactory},
+ * {@code provides persistence.tools.spi.NamedQueryLinterFactory},
  * {@code provides persistence.tools.spi.NamedObjectParserFactory}, and
  * {@code provides persistence.tools.spi.SchemaValidatorFactory}) in
  * their {@code module-info.java}.</p>
