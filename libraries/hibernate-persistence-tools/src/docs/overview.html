@@ -59,6 +59,13 @@
     checked when Hibernate uses named parameter metadata.
 </p>
 <p>
+    Diagnostics expose a {@link persistence.tools.LintSubjectType} and {@code subjectName}: declaration failures
+    use {@code NAMED_QUERY} or {@code STORED_PROCEDURE} with the declaration's logical name, while {@code JPQL003}
+    findings use {@code PARAMETER} with the enclosing declaration name and identify the specific parameter in the
+    message. The {@code className} is the declaring entity when available, or a persistence-unit fallback context
+    when the declaration cannot be attributed to one configured entity.
+</p>
+<p>
     <strong>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.HibernateNamedObjectParser}</strong>
     parses named JPQL query strings using Hibernate&nbsp;5's Abstract Syntax Tree (AST) query translator against the
     JPA entity metamodel. Stored-procedure parsing records the procedure name and declared parameter names in a

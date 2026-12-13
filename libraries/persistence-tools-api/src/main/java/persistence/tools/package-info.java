@@ -30,7 +30,9 @@
  *       procedure declarations discovered on configured entity classes and reports provider-specific
  *       findings as lint diagnostics.</li>
  *   <li>{@link persistence.tools.LintDiagnostic} &ndash; immutable record capturing a single
- *       entity model or named-query linting finding.</li>
+ *       entity model or named-query linting finding, with a typed subject and provider-reported name.</li>
+ *   <li>{@link persistence.tools.LintSubjectType} &ndash; classifies the entity, attribute, query,
+ *       stored-procedure, or parameter context associated with a lint finding.</li>
  *   <li>{@link persistence.tools.LintSeverity} &ndash; defines severity levels for persistence
  *       linting diagnostics, including {@link persistence.tools.LintSeverity#OFF} to suppress a rule.</li>
  *   <li>{@link persistence.tools.NamedObjectParser} &ndash; parses named JPQL queries and stored

@@ -57,6 +57,13 @@
     diagnostics. Non-camelCase query and procedure parameter names produce {@code JPQL003} warnings.
 </p>
 <p>
+    Diagnostics expose a {@link persistence.tools.LintSubjectType} and {@code subjectName}: declaration failures
+    use {@code NAMED_QUERY} or {@code STORED_PROCEDURE} with the declaration's logical name, while {@code JPQL003}
+    findings use {@code PARAMETER} with the enclosing declaration name and identify the specific parameter in the
+    message. The {@code className} is the declaring entity when available, or a persistence-unit fallback context
+    when the declaration cannot be attributed to one configured entity.
+</p>
+<p>
     <strong>{@link io.github.jpersist.tools.hibernate.orm/hibernate.jakarta.persistence.tools.HibernateNamedObjectParser}</strong>
     compiles named JPQL query strings into Hibernate&nbsp;6 Semantic Query Model (SQM) trees against the JPA entity
     metamodel. Stored-procedure parsing records the procedure name and declared parameter names in a descriptor; it

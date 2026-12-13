@@ -81,7 +81,7 @@ Files.write(classFile, enhancedBytes);
 
 ### 3. Lint entity classes
 
-Use `EntityModelLinterFactory.newEntityModelLinterFactory(String)` to obtain the linter factory for a given JPA specification version (e.g. `"3.1"`), then create an `EntityModelLinter` to inspect entity classes at build time for structural defects and association mapping anti-patterns:
+Use `EntityModelLinterFactory.newEntityModelLinterFactory(String)` to obtain the linter factory for a given JPA specification version (e.g. `"3.1"`), then create an `EntityModelLinter` to inspect entity classes at build time for structural defects and association mapping anti-patterns. Findings are represented by `LintDiagnostic` values with a typed `LintSubjectType` and `subjectName`; entity-level and attribute-level findings use `ENTITY` and `ATTRIBUTE` subjects. For named-query parameter findings, Hibernate uses `PARAMETER`, retains the enclosing declaration name as `subjectName`, and identifies the specific parameter in the message:
 
 ```java
 import persistence.tools.EntityModelLinter;
@@ -97,10 +97,11 @@ List<LintDiagnostic> findings = linter.lint();
 
 for (LintDiagnostic diagnostic : findings) {
     if (diagnostic.severity() == LintSeverity.ERROR) {
-        System.err.printf("[%s] %s#%s: %s%n",
+        System.err.printf("[%s] %s [%s: %s]: %s%n",
             diagnostic.ruleId(),
             diagnostic.className(),
-            diagnostic.attributeName(),
+            diagnostic.subjectType(),
+            diagnostic.subjectName(),
             diagnostic.message());
     }
 }

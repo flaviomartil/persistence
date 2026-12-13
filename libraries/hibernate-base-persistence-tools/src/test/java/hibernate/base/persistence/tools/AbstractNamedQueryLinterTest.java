@@ -19,6 +19,7 @@ package hibernate.base.persistence.tools;
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -78,7 +79,7 @@ class AbstractNamedQueryLinterTest {
             (self, diagnostics) -> {
                 multiFallback.set(self.resolveFallbackEntityName());
                 diagnostics.add(QueryLintRule.INVALID_NAMED_QUERY.diagnostic(
-                    SampleEntity.class.getName(), "Sample.badQuery", "Invalid path"
+                    SampleEntity.class.getName(), LintSubjectType.NAMED_QUERY, "Sample.badQuery", "Invalid path"
                 ));
                 self.checkParameterNaming(
                     SampleEntity.class.getName(),

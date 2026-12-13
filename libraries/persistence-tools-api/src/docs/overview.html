@@ -54,7 +54,11 @@
     </li>
     <li>
         <strong>{@link persistence.tools.LintDiagnostic}</strong> &mdash; Immutable diagnostic record shared by both
-        linters, encapsulating a finding's severity, rule ID, class name, attribute name, and descriptive message.
+        linters, including severity, rule ID, class context, typed subject, subject name, and message.
+    </li>
+    <li>
+        <strong>{@link persistence.tools.LintSubjectType}</strong> &mdash; Classifies the target context of a lint
+        finding, such as an entity, attribute, named query, stored procedure, or parameter.
     </li>
     <li>
         <strong>{@link persistence.tools.LintSeverity}</strong> &mdash; Enumeration classifying diagnostic severity levels
@@ -239,6 +243,12 @@ for (LintDiagnostic diagnostic : findings) {
     default severity; a missing rule entry or {@code null} value also leaves that rule's default in effect. Mapping a
     rule to {@link persistence.tools.LintSeverity#OFF} suppresses its findings but does not specify whether validation
     is performed. These lint-time overrides are distinct from the provider-specific settings map passed to a factory.
+</p>
+<p>
+    A {@link persistence.tools.LintDiagnostic} carries a {@link persistence.tools.LintSubjectType} and a
+    {@code subjectName}. The subject name's interpretation can vary by provider and rule; for example, a parameter
+    finding may identify its enclosing declaration in {@code subjectName} and name the specific parameter in the
+    diagnostic message. Consult provider documentation when interpreting individual findings.
 </p>
 
 <h3>Named Query and Stored Procedure Validation</h3>

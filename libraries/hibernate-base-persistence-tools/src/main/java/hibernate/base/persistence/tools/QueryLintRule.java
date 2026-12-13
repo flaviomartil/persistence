@@ -18,6 +18,7 @@ package hibernate.base.persistence.tools;
 
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 /**
  * Enumerates standard JPA named-query and stored-procedure lint rules shared across
@@ -95,12 +96,15 @@ public enum QueryLintRule {
      * Creates a {@link LintDiagnostic} for a finding associated with this rule.
      *
      * @param className     the declaring entity or mapped superclass name
-     * @param attributeName the logical name of the named-query or named stored-procedure declaration
+     * @param subjectType   the type of subject associated with the finding
+     * @param subjectName   the provider-reported subject name; declaration failures use the declaration's
+     *                      logical name, while parameter findings use the enclosing declaration's logical name
+     *                      and identify the specific parameter in the message
      * @param message       the detailed finding message
      * @return an immutable {@link LintDiagnostic} record
      */
-    public LintDiagnostic diagnostic(String className, String attributeName, String message) {
-        return new LintDiagnostic(defaultSeverity, ruleId, className, attributeName, message);
+    public LintDiagnostic diagnostic(String className, LintSubjectType subjectType, String subjectName, String message) {
+        return new LintDiagnostic(defaultSeverity, ruleId, className, subjectType, subjectName, message);
     }
 
 }

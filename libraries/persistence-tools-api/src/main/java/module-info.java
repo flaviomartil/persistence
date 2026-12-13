@@ -8,7 +8,8 @@
  * <h2>Exported Packages</h2>
  * <ul>
  *   <li>{@link persistence.tools} &ndash; User-facing validation, entity model and named-query linting,
- *       query parsing, schema verification, offline DDL export, and bytecode enhancement contracts.</li>
+ *       query parsing, typed lint diagnostics, schema verification, offline DDL export, and bytecode
+ *       enhancement contracts.</li>
  *   <li>{@link persistence.tools.spi} &ndash; Service Provider Interfaces (SPI) and factory discovery
  *       mechanisms for namespace-specific implementations.</li>
  * </ul>

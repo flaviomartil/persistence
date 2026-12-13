@@ -25,9 +25,11 @@ import jakarta.persistence.NamedStoredProcedureQuery;
 import jakarta.persistence.ParameterMode;
 import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Table;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 import java.util.Collections;
 import java.util.List;
@@ -89,7 +91,8 @@ class HibernateNamedQueryLinterTest {
             .satisfies(d -> {
                 assertThat(d.severity()).isEqualTo(LintSeverity.ERROR);
                 assertThat(d.className()).isEqualTo(InvalidQueryEntity.class.getName());
-                assertThat(d.attributeName()).isEqualTo("InvalidQueryEntity.brokenPath");
+                assertThat(d.subjectType()).isEqualTo(LintSubjectType.NAMED_QUERY);
+                assertThat(d.subjectName()).isEqualTo("InvalidQueryEntity.brokenPath");
                 assertThat(d.message()).isNotBlank();
             });
 
@@ -101,13 +104,15 @@ class HibernateNamedQueryLinterTest {
                 assertThat(d.severity()).isEqualTo(LintSeverity.WARNING);
                 assertThat(d.className()).isEqualTo(InvalidQueryEntity.class.getName());
             })
-            .extracting(LintDiagnostic::attributeName, LintDiagnostic::message)
+            .extracting(LintDiagnostic::subjectType, LintDiagnostic::subjectName, LintDiagnostic::message)
             .containsExactlyInAnyOrder(
-                org.assertj.core.groups.Tuple.tuple(
+                Tuple.tuple(
+                    LintSubjectType.PARAMETER,
                     "InvalidQueryEntity.snakeCaseParam",
                     "Parameter ':user_code' breaks strict camelCase style conventions."
                 ),
-                org.assertj.core.groups.Tuple.tuple(
+                Tuple.tuple(
+                    LintSubjectType.PARAMETER,
                     "InvalidQueryEntity.badProcParam",
                     "Parameter ':proc_param' breaks strict camelCase style conventions."
                 )

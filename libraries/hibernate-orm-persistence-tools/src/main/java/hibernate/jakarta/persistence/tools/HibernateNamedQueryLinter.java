@@ -30,6 +30,7 @@ import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.query.sqm.tree.expression.SqmParameter;
 import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSubjectType;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -48,6 +49,13 @@ import java.util.stream.Collectors;
  * {@code JPQL003} warnings, defaulting to {@link persistence.tools.LintSeverity#WARNING}. Callers
  * may override any rule by ID, and {@link persistence.tools.LintSeverity#OFF} suppresses its
  * diagnostics. The linter does not verify database-side procedure existence or behavior.</p>
+ *
+ * <p>Query and stored-procedure findings use {@link LintSubjectType#NAMED_QUERY} or
+ * {@link LintSubjectType#STORED_PROCEDURE}, respectively, with the declaration's logical name as
+ * {@code subjectName}. Parameter-style findings use {@link LintSubjectType#PARAMETER}; their
+ * {@code subjectName} is the enclosing declaration name, and the specific parameter appears in the
+ * diagnostic message. When a declaration cannot be attributed to one configured entity, its
+ * {@code className} uses the linter's fallback context.</p>
  *
  * @since 2.4.0
  */
@@ -138,7 +146,7 @@ public class HibernateNamedQueryLinter extends AbstractNamedQueryLinter {
                     } catch (Exception e) {
                         String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                         diagnostics.add(QueryLintRule.INVALID_NAMED_QUERY.diagnostic(
-                            targetClass, queryName, msg
+                            targetClass, LintSubjectType.NAMED_QUERY, queryName, msg
                         ));
                     }
                 });
@@ -157,7 +165,7 @@ public class HibernateNamedQueryLinter extends AbstractNamedQueryLinter {
                     } catch (Exception e) {
                         String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                         diagnostics.add(QueryLintRule.INVALID_STORED_PROCEDURE.diagnostic(
-                            targetClass, procName, msg
+                            targetClass, LintSubjectType.STORED_PROCEDURE, procName, msg
                         ));
                     }
                 });

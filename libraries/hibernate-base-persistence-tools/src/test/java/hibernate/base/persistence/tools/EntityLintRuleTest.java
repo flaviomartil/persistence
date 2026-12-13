@@ -19,6 +19,7 @@ package hibernate.base.persistence.tools;
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,7 +39,8 @@ class EntityLintRuleTest {
         assertThat(diagnostic.severity()).isEqualTo(LintSeverity.ERROR);
         assertThat(diagnostic.ruleId()).isEqualTo("JPA002");
         assertThat(diagnostic.className()).isEqualTo("com.example.Order");
-        assertThat(diagnostic.attributeName()).isNull();
+        assertThat(diagnostic.subjectType()).isEqualTo(LintSubjectType.ENTITY);
+        assertThat(diagnostic.subjectName()).isEqualTo("Order");
         assertThat(diagnostic.message()).isEqualTo(EntityLintRule.FINAL_ENTITY_CLASS.defaultMessage());
     }
 
@@ -49,7 +51,8 @@ class EntityLintRuleTest {
         assertThat(diagnostic.severity()).isEqualTo(LintSeverity.WARNING);
         assertThat(diagnostic.ruleId()).isEqualTo("JPA004");
         assertThat(diagnostic.className()).isEqualTo("com.example.Order");
-        assertThat(diagnostic.attributeName()).isEqualTo("items");
+        assertThat(diagnostic.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diagnostic.subjectName()).isEqualTo("items");
         assertThat(diagnostic.message()).isEqualTo(EntityLintRule.EAGER_TO_MANY_ASSOCIATION.defaultMessage());
     }
 
@@ -64,7 +67,8 @@ class EntityLintRuleTest {
         assertThat(diagnostic.severity()).isEqualTo(LintSeverity.INFO);
         assertThat(diagnostic.ruleId()).isEqualTo("JPA005");
         assertThat(diagnostic.className()).isEqualTo("com.example.Order");
-        assertThat(diagnostic.attributeName()).isEqualTo("customer");
+        assertThat(diagnostic.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+        assertThat(diagnostic.subjectName()).isEqualTo("customer");
         assertThat(diagnostic.message()).isEqualTo("Custom message");
     }
 }

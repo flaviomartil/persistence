@@ -18,6 +18,7 @@ package hibernate.base.persistence.tools;
 
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 import persistence.tools.NamedQueryLinter;
 
 import java.lang.annotation.Annotation;
@@ -139,10 +140,13 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
     /**
      * Validates a collection of parameter names against strict camelCase conventions (a lowercase
      * ASCII letter followed by zero or more ASCII letters or digits), emitting a
-     * {@link QueryLintRule#NON_CAMEL_CASE_PARAMETER} warning for each violation.
+     * {@link QueryLintRule#NON_CAMEL_CASE_PARAMETER} warning for each violation. Such findings use
+     * {@link LintSubjectType#PARAMETER}, the enclosing declaration name as {@code subjectName}, and
+     * include the specific parameter name in the diagnostic message.
      *
      * @param className       the declaring entity class name
-     * @param declarationName the logical name of the named query or stored procedure
+     * @param declarationName the logical name of the named query or stored procedure; retained as
+     *                        the diagnostic subject name for each parameter finding
      * @param parameterNames  the parameter names to inspect
      * @param diagnostics     the mutable list collecting discovered {@link LintDiagnostic} findings
      */
@@ -157,6 +161,7 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
             if (param != null && !param.isBlank() && !CAMEL_CASE_PATTERN.matcher(param).matches()) {
                 diagnostics.add(QueryLintRule.NON_CAMEL_CASE_PARAMETER.diagnostic(
                     className,
+                    LintSubjectType.PARAMETER,
                     declarationName,
                     "Parameter ':" + param + "' breaks strict camelCase style conventions."
                 ));

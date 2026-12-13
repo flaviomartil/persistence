@@ -4,8 +4,9 @@
  * <p>This module provides shared baseline contracts and utility methods used across version-specific
  * Hibernate persistence tooling providers (such as Hibernate&nbsp;5 and Hibernate ORM&nbsp;6).
  * It encapsulates bytecode enhancement option configuration, template entity model and named-query
- * linting, shared lint rule definitions, severity override handling, class loading helpers, and offline DDL export utilities,
- * while transitively exposing the core persistence tools API.</p>
+ * linting, shared lint rule definitions, typed diagnostic subject conventions, severity override
+ * handling, class loading helpers, and offline DDL export utilities, while transitively exposing the
+ * core persistence tools API.</p>
  *
  * <h2>Exported Packages</h2>
  * <ul>

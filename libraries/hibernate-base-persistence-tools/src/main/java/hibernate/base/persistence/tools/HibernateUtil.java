@@ -84,7 +84,8 @@ public class HibernateUtil {
                     override,
                     diagnostic.ruleId(),
                     diagnostic.className(),
-                    diagnostic.attributeName(),
+                    diagnostic.subjectType(),
+                    diagnostic.subjectName(),
                     diagnostic.message()
                 ));
             } else {
