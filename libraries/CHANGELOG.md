@@ -2,6 +2,25 @@
 
 All notable changes to the **Persistence Tools Libraries** are documented in this file.
 
+## 4.4.0 - 2026-12-13
+
+### 📦 Released Module Versions
+
+| Module | Artifact | Version |
+| :--- | :--- | :--- |
+| **`persistence-tools-api`** | `io.github.jpersist.tools:persistence-tools-api` | `4.4.0` |
+| **`hibernate-base-persistence-tools`** | `io.github.jpersist.tools:hibernate-base-persistence-tools` | `1.4.0` |
+| **`hibernate-orm-persistence-tools`** | `io.github.jpersist.tools:hibernate-orm-persistence-tools` | `2.4.0` |
+| **`hibernate-persistence-tools`** | `io.github.jpersist.tools:hibernate-persistence-tools` | `1.4.0` |
+| **`persistence-tools-bom`** | `io.github.jpersist.tools:persistence-tools-bom` | `4.4.0` |
+
+### 🚀 New Features & Improvements
+* **Named Query Linter SPI & Severity Overrides (`persistence-tools-api`):** Introduced `NamedQueryLinter` and `NamedQueryLinterFactory` for structured diagnostic linting of named queries and stored procedures, added `LintSeverity.OFF` and `LintSubjectType` (`ENTITY`, `ATTRIBUTE`, `NAMED_QUERY`, `STORED_PROCEDURE`, `PARAMETER`), replaced `attributeName` with `subjectType` and `subjectName` on `LintDiagnostic`, and added `lint(Map<String, LintSeverity>)` overloads to both `EntityModelLinter` and `NamedQueryLinter` ([#202](https://github.com/jpersist/persistence/issues/202)).
+* **Hibernate Named Query Linting & Rule Overrides (`hibernate-base-persistence-tools`, `hibernate-orm-persistence-tools`, `hibernate-persistence-tools`):** Added `AbstractNamedQueryLinter`, `QueryLintRule` (`JPQL001`–`JPQL003`), and `HibernateUtil.applySeverityOverrides(...)`, and implemented `HibernateNamedQueryLinter` and `HibernateNamedQueryLinterFactory` using native Hibernate query engines across both Hibernate 5 (`javax`) and Hibernate ORM 6 (`jakarta`) ([#203](https://github.com/jpersist/persistence/issues/203)).
+
+### 🛠️ Build & Maintenance
+* **Release Alignment & Documentation:** Bumped module versions to `4.4.0` / `1.4.0` / `2.4.0` and updated `README.md` with `NamedQueryLinter`, `LintSubjectType`, and per-rule severity override usage examples ([#204](https://github.com/jpersist/persistence/issues/204)).
+
 ## 4.3.0 - 2026-12-06
 
 ### 📦 Released Module Versions
