@@ -18,6 +18,7 @@ package hibernate.base.persistence.tools;
 
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
+import persistence.tools.LintSubjectType;
 
 /**
  * Enumerates standard JPA entity mapping, structural, and performance anti-pattern rules
@@ -25,7 +26,9 @@ import persistence.tools.LintSeverity;
  *
  * <p>Each rule defines a standardized rule identifier (e.g.&nbsp;{@code "JPA001"}),
  * a default {@link LintSeverity}, and a descriptive diagnostic message. Factory helper
- * methods create pre-populated {@link LintDiagnostic} instances targeting class or attribute levels.</p>
+ * methods create pre-populated {@link LintDiagnostic} instances with an {@link LintSubjectType#ENTITY}
+ * subject for class-level findings or an {@link LintSubjectType#ATTRIBUTE} subject for attribute-level findings.
+ * Entity subject names use the simple class name; attribute subject names use the violating attribute name.</p>
  *
  * @since 1.2.0
  * @see LintDiagnostic
@@ -142,28 +145,32 @@ public enum EntityLintRule {
     }
 
     /**
-     * Creates a class-level {@link LintDiagnostic} for this rule using the default message and severity.
+     * Creates a class-level {@link LintDiagnostic} with an {@link LintSubjectType#ENTITY} subject,
+     * the entity's simple class name as its subject name, and this rule's default message and severity.
      *
      * @param className the fully-qualified name of the violating entity class
      * @return a new {@link LintDiagnostic} representing the class-level violation
      */
     public LintDiagnostic diagnostic(String className) {
-        return new LintDiagnostic(defaultSeverity, ruleId, className, null, defaultMessage);
+        var simpleClassName = className.substring(className.lastIndexOf('.') + 1);
+        return new LintDiagnostic(defaultSeverity, ruleId, className, LintSubjectType.ENTITY, simpleClassName, defaultMessage);
     }
 
     /**
-     * Creates an attribute-level {@link LintDiagnostic} for this rule using the default message and severity.
+     * Creates an attribute-level {@link LintDiagnostic} with an {@link LintSubjectType#ATTRIBUTE}
+     * subject and the violating field or property name as its subject name.
      *
      * @param className     the fully-qualified name of the entity class declaring the attribute
      * @param attributeName the name of the violating field or property method
      * @return a new {@link LintDiagnostic} representing the attribute-level violation
      */
     public LintDiagnostic diagnostic(String className, String attributeName) {
-        return new LintDiagnostic(defaultSeverity, ruleId, className, attributeName, defaultMessage);
+        return new LintDiagnostic(defaultSeverity, ruleId, className, LintSubjectType.ATTRIBUTE, attributeName, defaultMessage);
     }
 
     /**
-     * Creates an attribute-level {@link LintDiagnostic} for this rule with a custom message.
+     * Creates an attribute-level {@link LintDiagnostic} with an {@link LintSubjectType#ATTRIBUTE}
+     * subject, the violating field or property name as its subject name, and a custom message.
      *
      * @param className     the fully-qualified name of the entity class declaring the attribute
      * @param attributeName the name of the violating field or property method
@@ -171,7 +178,7 @@ public enum EntityLintRule {
      * @return a new {@link LintDiagnostic} representing the attribute-level violation with the custom message
      */
     public LintDiagnostic diagnostic(String className, String attributeName, String customMessage) {
-        return new LintDiagnostic(defaultSeverity, ruleId, className, attributeName, customMessage);
+        return new LintDiagnostic(defaultSeverity, ruleId, className, LintSubjectType.ATTRIBUTE, attributeName, customMessage);
     }
 
 }

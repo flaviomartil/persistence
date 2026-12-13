@@ -15,11 +15,11 @@ By decoupling tooling contracts from specific persistence providers, the core AP
 
 | Module | Artifact | Version | Description |
 |:---|:---|:---|:---|
-| **`persistence-tools-api`** | `io.github.jpersist.tools:persistence-tools-api` | `4.3.0` | Defines the vendor-agnostic public contracts and Service Provider Interfaces (SPIs): `PersistenceServiceProvider` (shared root), `PersistenceLinter` / `PersistenceLinterFactory` (generic linter base), `EntityModelLinter` / `EntityModelLinterFactory` (entity class linting), `NamedObjectParser` / `NamedObjectParserFactory` (named query & stored procedure validation; `AutoCloseable`), `SchemaValidator` / `SchemaValidatorFactory` (database schema validation), `SchemaExporter` / `SchemaExporterFactory` (offline DDL schema export), and `Enhancer` / `EnhancerProvider` (bytecode enhancement). Contains no vendor-specific implementation; provider modules are discovered dynamically at runtime via the Java `ServiceLoader` mechanism. |
-| **`hibernate-base-persistence-tools`** | `io.github.jpersist.tools:hibernate-base-persistence-tools` | `1.3.0` | Shared base module for Hibernate implementations. Provides base entity linting template (`AbstractEntityModelLinter`), standard linting rule catalog (`EntityLintRule`), common enhancement configuration options (`HibernateEnhancerOption`), and shared reflection, settings merging, DDL streaming, URL, and class-loading utilities (`HibernateUtil`). Transitively exposes `persistence-tools-api`. |
-| **`hibernate-orm-persistence-tools`** | `io.github.jpersist.tools:hibernate-orm-persistence-tools` | `2.3.0` | Jakarta Persistence (JPA 3.x / `jakarta.*` namespace) reference implementation. Powered by **Hibernate ORM 6** to inspect entity models for anti-patterns, export offline DDL schema scripts, compile JPQL queries into Semantic Query Model (SQM) trees, validate persistence schemas against a live database, and enhance entity bytecode. |
-| **`hibernate-persistence-tools`** | `io.github.jpersist.tools:hibernate-persistence-tools` | `1.3.0` | Legacy Java Persistence (JPA 2.x / `javax.*` namespace) reference implementation. Powered by **Hibernate 5** to inspect entity models for anti-patterns, export offline DDL schema scripts, validate JPQL queries using AST query translation, validate database schemas, and enhance entity bytecode. |
-| **`persistence-tools-bom`** | `io.github.jpersist.tools:persistence-tools-bom` | `4.3.0` | Bill of Materials (BOM) for convenient, aligned dependency management across all Persistence Tools modules. |
+| **`persistence-tools-api`** | `io.github.jpersist.tools:persistence-tools-api` | `4.4.0` | Defines the vendor-agnostic public contracts and Service Provider Interfaces (SPIs): `PersistenceServiceProvider` (shared root), `PersistenceLinter` / `PersistenceLinterFactory` (generic linter base), `EntityModelLinter` / `EntityModelLinterFactory` (entity class linting), `NamedQueryLinter` / `NamedQueryLinterFactory` (named query & stored procedure diagnostic linting), `NamedObjectParser` / `NamedObjectParserFactory` (named query & stored procedure validation; `AutoCloseable`), `SchemaValidator` / `SchemaValidatorFactory` (database schema validation), `SchemaExporter` / `SchemaExporterFactory` (offline DDL schema export), and `Enhancer` / `EnhancerProvider` (bytecode enhancement). Contains no vendor-specific implementation; provider modules are discovered dynamically at runtime via the Java `ServiceLoader` mechanism. |
+| **`hibernate-base-persistence-tools`** | `io.github.jpersist.tools:hibernate-base-persistence-tools` | `1.4.0` | Shared base module for Hibernate implementations. Provides base linting templates (`AbstractEntityModelLinter`, `AbstractNamedQueryLinter`), standard linting rule catalogs (`EntityLintRule`, `QueryLintRule`), common enhancement configuration options (`HibernateEnhancerOption`), and shared reflection, settings merging, severity override, DDL streaming, URL, and class-loading utilities (`HibernateUtil`). Transitively exposes `persistence-tools-api`. |
+| **`hibernate-orm-persistence-tools`** | `io.github.jpersist.tools:hibernate-orm-persistence-tools` | `2.4.0` | Jakarta Persistence (JPA 3.x / `jakarta.*` namespace) reference implementation. Powered by **Hibernate ORM 6** to inspect entity models and named queries for anti-patterns, export offline DDL schema scripts, compile JPQL queries into Semantic Query Model (SQM) trees, validate persistence schemas against a live database, and enhance entity bytecode. |
+| **`hibernate-persistence-tools`** | `io.github.jpersist.tools:hibernate-persistence-tools` | `1.4.0` | Legacy Java Persistence (JPA 2.x / `javax.*` namespace) reference implementation. Powered by **Hibernate 5** to inspect entity models and named queries for anti-patterns, export offline DDL schema scripts, validate JPQL queries using AST query translation, validate database schemas, and enhance entity bytecode. |
+| **`persistence-tools-bom`** | `io.github.jpersist.tools:persistence-tools-bom` | `4.4.0` | Bill of Materials (BOM) for convenient, aligned dependency management across all Persistence Tools modules. |
 
 ---
 
@@ -31,7 +31,7 @@ By decoupling tooling contracts from specific persistence providers, the core AP
 
 ```groovy
 dependencies {
-    implementation platform('io.github.jpersist.tools:persistence-tools-bom:4.3.0')
+    implementation platform('io.github.jpersist.tools:persistence-tools-bom:4.4.0')
 
     // Vendor-agnostic Persistence Tools API
     implementation 'io.github.jpersist.tools:persistence-tools-api'
@@ -45,7 +45,7 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation platform('io.github.jpersist.tools:persistence-tools-bom:4.3.0')
+    implementation platform('io.github.jpersist.tools:persistence-tools-bom:4.4.0')
 
     // Vendor-agnostic Persistence Tools API
     implementation 'io.github.jpersist.tools:persistence-tools-api'
@@ -81,7 +81,7 @@ Files.write(classFile, enhancedBytes);
 
 ### 3. Lint entity classes
 
-Use `EntityModelLinterFactory.newEntityModelLinterFactory(String)` to obtain the linter factory for a given JPA specification version (e.g. `"3.1"`), then create an `EntityModelLinter` to inspect entity classes at build time for structural defects and association mapping anti-patterns:
+Use `EntityModelLinterFactory.newEntityModelLinterFactory(String)` to obtain the linter factory for a given JPA specification version (e.g. `"3.1"`), then create an `EntityModelLinter` to inspect entity classes at build time for structural defects and association mapping anti-patterns. Findings are represented by `LintDiagnostic` values with a typed `LintSubjectType` and provider-reported `subjectName`; Hibernate entity-level and attribute-level findings use `ENTITY` and `ATTRIBUTE` subjects, respectively:
 
 ```java
 import persistence.tools.EntityModelLinter;
@@ -97,16 +97,55 @@ List<LintDiagnostic> findings = linter.lint();
 
 for (LintDiagnostic diagnostic : findings) {
     if (diagnostic.severity() == LintSeverity.ERROR) {
-        System.err.printf("[%s] %s#%s: %s%n",
+        System.err.printf("[%s] %s [%s: %s]: %s%n",
             diagnostic.ruleId(),
             diagnostic.className(),
-            diagnostic.attributeName(),
+            diagnostic.subjectType(),
+            diagnostic.subjectName(),
             diagnostic.message());
     }
 }
+
+// Optional: override rule severities or suppress rules via LintSeverity.OFF
+List<LintDiagnostic> overriddenFindings = linter.lint(Map.of(
+    "JPA004", LintSeverity.ERROR,
+    "JPA005", LintSeverity.OFF
+));
 ```
 
-### 4. Validate named queries & stored procedures
+### 4. Lint named queries & stored procedures
+
+Use `NamedQueryLinterFactory.newNamedQueryLinterFactory(String)` to obtain the factory matching the JPA specification version, then create a `NamedQueryLinter` to inspect `@NamedQuery` and `@NamedStoredProcedureQuery` declarations across entity classes and report structured `LintDiagnostic` findings. The checks and rule IDs are provider-specific; the Hibernate 5 and Hibernate ORM 6 providers report `JPQL001`–`JPQL003`:
+
+```java
+import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSeverity;
+import persistence.tools.NamedQueryLinter;
+import persistence.tools.spi.NamedQueryLinterFactory;
+
+NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1");
+
+// Create linter with entity class names (optional: custom provider settings map)
+NamedQueryLinter linter = factory.newNamedQueryLinter(entityClassNames);
+
+// Optionally remap rule severities or suppress rules using LintSeverity.OFF
+List<LintDiagnostic> findings = linter.lint(Map.of(
+    "JPQL003", LintSeverity.ERROR
+));
+
+for (LintDiagnostic diagnostic : findings) {
+    System.err.printf("[%s] %s [%s: %s]: %s%n",
+        diagnostic.ruleId(),
+        diagnostic.className(),
+        diagnostic.subjectType(),
+        diagnostic.subjectName(),
+        diagnostic.message());
+}
+```
+
+With the Hibernate providers, `JPQL001` and `JPQL002` default to `ERROR`, while `JPQL003` defaults to `WARNING`. The first two report query translation and stored-procedure metadata resolution failures; `JPQL003` reports parameter names that do not follow the provider's camelCase convention. Provider bootstrap failures may throw instead of producing diagnostics. Stored-procedure linting does not check whether a database-side procedure exists or behaves as declared. Mapping a rule to `LintSeverity.OFF` suppresses its findings but does not guarantee that its validation is skipped. Factory settings configure the provider; the `lint` overload configures per-rule reporting.
+
+### 5. Validate named queries & stored procedures
 
 Use `NamedObjectParserFactory.newNamedObjectParserFactory(String)` to resolve the factory matching the JPA specification version, then create a `NamedObjectParser` to validate named queries and stored procedures against entity models:
 
@@ -138,7 +177,9 @@ try (NamedObjectParser parser = factory.newNamedObjectParser(entityClassNames, s
 
 > **Note:** `NamedObjectParser` implements `AutoCloseable`. Always use try-with-resources to ensure underlying provider resources and registries are properly released. See the [Hibernate ORM 6 API Docs](https://jpersist.org/tools/hibernate-orm/api/latest/) or [Hibernate 5 API Docs](https://jpersist.org/tools/hibernate/api/latest/) for full details on default, overridable, and enforced settings.
 
-### 5. Validate persistence schema against a live database
+`NamedObjectParser` parses an individual named object and returns a `NamedObjectDescriptor`; it is separate from `NamedQueryLinter`, which reports rule-based `LintDiagnostic` findings. The Hibernate named-query linters use Hibernate's native query and procedure APIs rather than this parser. Parsing or linting a stored-procedure declaration does not verify the existence or behavior of the database-side procedure.
+
+### 6. Validate persistence schema against a live database
 
 Use `SchemaValidatorFactory.newSchemaValidatorFactory(String)` to obtain the factory, then create a `SchemaValidator` to compare the entity metamodel against a live database schema:
 
@@ -164,7 +205,7 @@ validator.validateSchema(Map.of(
 ));
 ```
 
-### 6. Export offline DDL schema scripts
+### 7. Export offline DDL schema scripts
 
 Use `SchemaExporterFactory.newSchemaExporterFactory(String)` to obtain the factory matching the JPA specification version, then create a `SchemaExporter` to generate offline DDL scripts directly from entity mappings without requiring a live database connection:
 
@@ -225,6 +266,14 @@ All factory methods accept JPA version strings (`"2.0"` – `"2.2"` for legacy `
 
 ---
 
+## 🔄 4.4.0 API Migration Notes
+
+- `LintDiagnostic.attributeName()` has been replaced by `subjectType()` and `subjectName()`. Update callers to use both components; the subject name's meaning depends on the provider and rule. For example, Hibernate parameter findings use `PARAMETER`, store the enclosing query or procedure name as `subjectName`, and identify the parameter in the message.
+- `EntityModelLinter` and the new `NamedQueryLinter` both provide `lint(Map<String, LintSeverity>)` for per-rule severity overrides. An empty or `null` map leaves defaults in effect; mapping a rule to `LintSeverity.OFF` suppresses its findings.
+- `NamedQueryLinter` and `NamedQueryLinterFactory` are new in this release. Include a provider module matching the JPA namespace/version to discover and use the linter; rule catalogs and checks remain provider-specific.
+
+---
+
 ## 🧩 Java Platform Module System (JPMS) Integration
 
 All **Persistence Tools Libraries** provide native support for the Java Platform Module System (JPMS) with explicit `module-info.java` descriptors, ensuring strong encapsulation and compile-time boundary enforcement.
@@ -281,8 +330,10 @@ persistence-tools-api  (Vendor-Agnostic SPI & Public Contracts)
  ├── persistence.tools
  │    ├── Enhancer                          — bytecode enhancement contract
  │    ├── EntityModelLinter                 — entity class linting contract
+ │    ├── NamedQueryLinter                  — named query & stored procedure linting contract
  │    ├── LintDiagnostic                    — immutable diagnostic finding record
- │    ├── LintSeverity                      — diagnostic severity level (ERROR, WARNING, INFO)
+ │    ├── LintSeverity                      — diagnostic severity level (ERROR, WARNING, INFO, OFF)
+ │    ├── LintSubjectType                   — diagnostic subject classification enum
  │    ├── NamedObjectParser                 — named query & stored procedure parser (AutoCloseable)
  │    ├── NamedObjectDescriptor             — immutable metadata result for parsed objects
  │    ├── NamedObjectType                   — QUERY or STORED_PROCEDURE
@@ -293,6 +344,7 @@ persistence-tools-api  (Vendor-Agnostic SPI & Public Contracts)
       ├── PersistenceServiceProvider        — root SPI; version-to-namespace mapping & ServiceLoader discovery
       ├── PersistenceLinterFactory          — generic base linter factory
       ├── EntityModelLinterFactory          — factory SPI for EntityModelLinter
+      ├── NamedQueryLinterFactory           — factory SPI for NamedQueryLinter
       ├── NamedObjectParserFactory          — factory SPI for NamedObjectParser
       ├── SchemaValidatorFactory            — factory SPI for SchemaValidator
       ├── SchemaExporterFactory             — factory SPI for SchemaExporter
@@ -301,21 +353,25 @@ persistence-tools-api  (Vendor-Agnostic SPI & Public Contracts)
 hibernate-base-persistence-tools  (Shared Hibernate Infrastructure)
  └── hibernate.base.persistence.tools
       ├── AbstractEntityModelLinter         — template class for structural and reflective entity linting
+      ├── AbstractNamedQueryLinter          — template class for named query and procedure linting
       ├── EntityLintRule                    — standard catalog of JPA diagnostic rules and severities
+      ├── QueryLintRule                     — standard catalog of JPQL/procedure diagnostic rules and severities
       ├── HibernateEnhancerOption           — standardized enhancement configuration option keys
-      └── HibernateUtil                     — settings merging, connection mapping, DDL writers & ClassLoader utilities
+      └── HibernateUtil                     — settings merging, severity overrides, DDL writers & ClassLoader utilities
 
 hibernate-orm-persistence-tools  (Reference Implementation — "jakarta" namespace / Hibernate ORM 6)
  ├── hibernate.jakarta.persistence.tools.provider
  │    ├── HibernatePersistenceServiceProvider
  │    ├── HibernatePersistenceLinterFactory
  │    ├── HibernateEntityModelLinterFactory
+ │    ├── HibernateNamedQueryLinterFactory
  │    ├── HibernateNamedObjectParserFactory
  │    ├── HibernateSchemaValidatorFactory
  │    ├── HibernateSchemaExporterFactory
  │    └── HibernateEnhancerProvider
  ├── hibernate.jakarta.persistence.tools
  │    ├── HibernateEntityModelLinter        — Jakarta entity model linting
+ │    ├── HibernateNamedQueryLinter         — Hibernate 6 native query & procedure linting
  │    ├── HibernateSchemaExporter           — Hibernate 6 offline DDL schema generation
  │    ├── HibernateNamedObjectParser        — SQM-based query validation
  │    ├── HibernateSchemaValidator          — Hibernate 6 schema validation
@@ -328,12 +384,14 @@ hibernate-persistence-tools  (Reference Implementation — "javax" namespace / H
  │    ├── HibernatePersistenceServiceProvider
  │    ├── HibernatePersistenceLinterFactory
  │    ├── HibernateEntityModelLinterFactory
+ │    ├── HibernateNamedQueryLinterFactory
  │    ├── HibernateNamedObjectParserFactory
  │    ├── HibernateSchemaValidatorFactory
  │    ├── HibernateSchemaExporterFactory
  │    └── HibernateEnhancerProvider
  ├── hibernate.javax.persistence.tools
  │    ├── HibernateEntityModelLinter        — JPA 2.x entity model linting
+ │    ├── HibernateNamedQueryLinter         — Hibernate 5 AST query & procedure linting
  │    ├── HibernateSchemaExporter           — Hibernate 5 offline DDL schema generation
  │    ├── HibernateNamedObjectParser        — AST-based query validation
  │    ├── HibernateSchemaValidator          — Hibernate 5 schema validation

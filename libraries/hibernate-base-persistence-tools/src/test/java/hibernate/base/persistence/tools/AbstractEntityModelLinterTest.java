@@ -18,6 +18,7 @@ package hibernate.base.persistence.tools;
 
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSubjectType;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -83,7 +84,8 @@ class AbstractEntityModelLinterTest {
             .singleElement()
             .satisfies(d -> {
                 assertThat(d.ruleId()).isEqualTo("JPA003");
-                assertThat(d.attributeName()).isEqualTo("getName");
+                assertThat(d.subjectType()).isEqualTo(LintSubjectType.ATTRIBUTE);
+                assertThat(d.subjectName()).isEqualTo("getName");
             });
     }
 

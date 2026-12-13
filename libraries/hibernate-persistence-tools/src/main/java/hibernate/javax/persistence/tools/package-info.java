@@ -17,13 +17,16 @@
 /**
  * Legacy {@code javax.persistence} tool implementations backed by Hibernate&nbsp;5.
  *
- * <p>This package provides bytecode enhancement, entity model linting, offline DDL schema export,
+ * <p>This package provides bytecode enhancement, entity model and named-query linting, offline DDL schema export,
  * AST query parsing, and database schema validation components targeting the legacy {@code javax.persistence}
  * namespace (JPA&nbsp;2.x):</p>
  *
  * <ul>
  *   <li>{@link hibernate.javax.persistence.tools.HibernateEntityModelLinter} &ndash; inspects
  *       Java Persistence entities for structural defects, mapping anti-patterns, and bad practices.</li>
+ *   <li>{@link hibernate.javax.persistence.tools.HibernateNamedQueryLinter} &ndash; uses Hibernate's AST query
+ *       translator and procedure-call metadata to lint named queries, stored procedures, and parameter names;
+ *       findings distinguish declaration and parameter subjects.</li>
  *   <li>{@link hibernate.javax.persistence.tools.HibernateSchemaExporter} &ndash; generates
  *       offline database schema DDL scripts ({@code CREATE}, {@code DROP}, or {@code BOTH}) from entity mappings,
  *       supporting modular cross-project DDL export with schema filtering for owned tables.</li>

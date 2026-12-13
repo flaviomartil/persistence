@@ -29,6 +29,8 @@
  *       discovering persistence linter factories by JPA version.</li>
  *   <li>{@link persistence.tools.spi.EntityModelLinterFactory} &ndash; factory SPI for creating
  *       {@link persistence.tools.EntityModelLinter} instances.</li>
+ *   <li>{@link persistence.tools.spi.NamedQueryLinterFactory} &ndash; factory SPI for creating
+ *       {@link persistence.tools.NamedQueryLinter} instances.</li>
  *   <li>{@link persistence.tools.spi.NamedObjectParserFactory} &ndash; factory SPI for creating
  *       {@link persistence.tools.NamedObjectParser} instances.</li>
  *   <li>{@link persistence.tools.spi.SchemaValidatorFactory} &ndash; factory SPI for creating

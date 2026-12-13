@@ -17,6 +17,7 @@
 package persistence.tools;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Contract for statically inspecting a JPA entity metamodel to detect mapping,
@@ -57,11 +58,29 @@ import java.util.List;
 public interface EntityModelLinter extends PersistenceLinter {
 
     /**
-     * Executes static analysis rules across the configured entity classes.
+     * Executes static analysis rules across the configured entity classes using each rule's
+     * default {@link LintSeverity}.
      *
      * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection;
      *         returns an empty list if no anti-patterns are detected
      */
-    List<LintDiagnostic> lint();
+    default List<LintDiagnostic> lint() {
+        return lint(Map.of());
+    }
+
+    /**
+     * Executes static analysis rules across the configured entity classes,
+     * applying per-rule {@link LintSeverity} overrides.
+     *
+     * <p>Rules mapped to {@link LintSeverity#OFF} are suppressed and excluded
+     * from the returned diagnostics.</p>
+     *
+     * @param severityOverrides map of rule IDs (e.g., {@code "JPA004"}) to overridden
+     *                          {@link LintSeverity} levels; may be empty or {@code null}, in which
+     *                          case all rules use their default severity
+     * @return an immutable list of {@link LintDiagnostic} findings discovered during inspection
+     * @since 4.4.0
+     */
+    List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides);
 
 }
