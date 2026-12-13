@@ -20,13 +20,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Contract for statically inspecting and validating all {@code @NamedQuery} and
- * {@code @NamedStoredProcedureQuery} declarations discovered across configured
- * JPA entity classes at build time.
+ * Contract for inspecting named-query and stored-procedure declarations discovered
+ * across configured JPA entity classes.
  *
- * <p>Implementations validate all declared named queries and stored procedures against
- * the compiled entity metamodel and report any syntax, path resolution, or parameter
- * mapping violations as structured {@link LintDiagnostic} records.</p>
+ * <p>The checks performed, supported declaration forms, and validation behavior are
+ * provider-specific; consult the provider's documentation for details. Implementations
+ * report findings as structured {@link LintDiagnostic} records. Provider initialization
+ * or metadata bootstrap failures may be reported by exceptions rather than diagnostics.
+ * This contract does not require an implementation to use {@link NamedObjectParser}.</p>
  *
  * @since 4.4.0
  * @see LintDiagnostic
@@ -36,27 +37,27 @@ import java.util.Map;
 public interface NamedQueryLinter extends PersistenceLinter {
 
     /**
-     * Validates all named queries and stored procedures across the configured entity
-     * classes using each rule's default {@link LintSeverity}.
+     * Inspects declarations using each rule's default {@link LintSeverity}.
      *
-     * @return an immutable list of {@link LintDiagnostic} findings discovered during validation;
-     *         returns an empty list if all declarations are valid
+     * @return an immutable list of findings reported by the implementation; an empty list means
+     *         that no findings were reported, not necessarily that every declaration was checked
      */
     default List<LintDiagnostic> lint() {
         return lint(Map.of());
     }
 
     /**
-     * Validates all named queries and stored procedures across the configured entity
-     * classes, applying per-rule {@link LintSeverity} overrides.
+     * Inspects declarations, applying per-rule {@link LintSeverity} overrides to reported findings.
      *
      * <p>Rules mapped to {@link LintSeverity#OFF} are suppressed and excluded
-     * from the returned diagnostics.</p>
+     * from the returned diagnostics. Suppression controls reporting; it does not specify whether
+     * the corresponding validation is performed.</p>
      *
-     * @param severityOverrides map of rule IDs to overridden {@link LintSeverity} levels;
-     *                          may be empty or {@code null}, in which case all rules use their
-     *                          default severity
-     * @return an immutable list of {@link LintDiagnostic} findings discovered during validation
+     * @param severityOverrides map of provider-defined rule IDs to overridden
+     *                          {@link LintSeverity} levels; may be empty or {@code null}, in which
+     *                          case rules use their defaults; a missing rule ID or a {@code null}
+     *                          value also leaves that rule's default severity in effect
+     * @return an immutable list of {@link LintDiagnostic} findings reported by the implementation
      * @since 4.4.0
      */
     List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides);

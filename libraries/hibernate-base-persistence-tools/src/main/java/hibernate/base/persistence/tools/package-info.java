@@ -25,11 +25,11 @@
  *       implementation for entity model linting that executes reflection-based structural checks and
  *       delegates JPA-specific metamodel inspection to concrete provider subclasses.</li>
  *   <li>{@link hibernate.base.persistence.tools.AbstractNamedQueryLinter} &ndash; Base template
- *       implementation for named-query linting that manages parser lifecycle and applies severity overrides.</li>
+ *       implementation for named-query linting that delegates Hibernate-native validation and applies severity overrides.</li>
  *   <li>{@link hibernate.base.persistence.tools.EntityLintRule} &ndash; Enumeration of standard JPA
  *       entity mapping, structural, and performance anti-pattern rules.</li>
  *   <li>{@link hibernate.base.persistence.tools.QueryLintRule} &ndash; Enumeration of shared named-query
- *       and stored-procedure parser-failure rules.</li>
+ *       and stored-procedure validation and parameter-naming rules.</li>
  *   <li>{@link hibernate.base.persistence.tools.HibernateEnhancerOption} &ndash; Enumeration of
  *       bytecode enhancement configuration options and their associated property keys.</li>
  *   <li>{@link hibernate.base.persistence.tools.HibernateUtil} &ndash; Shared utility methods for

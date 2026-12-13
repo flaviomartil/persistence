@@ -26,14 +26,16 @@
  *       enhancement on compiled JPA entity classes.</li>
  *   <li>{@link persistence.tools.EntityModelLinter} &ndash; inspects the JPA entity metamodel
  *       to statically detect mapping and performance anti-patterns.</li>
- *   <li>{@link persistence.tools.NamedQueryLinter} &ndash; validates named queries and stored
- *       procedure declarations discovered on configured entity classes.</li>
+ *   <li>{@link persistence.tools.NamedQueryLinter} &ndash; inspects named queries and stored
+ *       procedure declarations discovered on configured entity classes and reports provider-specific
+ *       findings as lint diagnostics.</li>
  *   <li>{@link persistence.tools.LintDiagnostic} &ndash; immutable record capturing a single
  *       entity model or named-query linting finding.</li>
  *   <li>{@link persistence.tools.LintSeverity} &ndash; defines severity levels for persistence
  *       linting diagnostics, including {@link persistence.tools.LintSeverity#OFF} to suppress a rule.</li>
- *   <li>{@link persistence.tools.NamedObjectParser} &ndash; parses and validates named JPQL
- *       queries and stored procedure declarations against the entity metamodel.</li>
+ *   <li>{@link persistence.tools.NamedObjectParser} &ndash; parses named JPQL queries and stored
+ *       procedure declarations against the entity metamodel and returns descriptors, rather than
+ *       the lint diagnostics produced by {@link persistence.tools.NamedQueryLinter}.</li>
  *   <li>{@link persistence.tools.NamedObjectDescriptor} &ndash; immutable descriptor representing
  *       a parsed named query or stored procedure.</li>
  *   <li>{@link persistence.tools.NamedObjectType} &ndash; enumerates the types of parsed

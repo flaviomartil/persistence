@@ -24,8 +24,8 @@
  * <ul>
  *   <li>{@link hibernate.jakarta.persistence.tools.HibernateEntityModelLinter} &ndash; inspects
  *       Jakarta Persistence entities for structural defects, mapping anti-patterns, and bad practices.</li>
- *   <li>{@link hibernate.jakarta.persistence.tools.HibernateNamedQueryLinter} &ndash; submits
- *       declared named JPQL queries and stored procedures to the Hibernate-backed parser and returns lint diagnostics.</li>
+ *   <li>{@link hibernate.jakarta.persistence.tools.HibernateNamedQueryLinter} &ndash; uses Hibernate's SQM/HQL
+ *       translator and procedure-call metadata to lint named queries, stored procedures, and parameter names.</li>
  *   <li>{@link hibernate.jakarta.persistence.tools.HibernateSchemaExporter} &ndash; generates
  *       offline database schema DDL scripts ({@code CREATE}, {@code DROP}, or {@code BOTH}) from entity mappings,
  *       supporting modular cross-project DDL export with schema filtering for owned tables.</li>

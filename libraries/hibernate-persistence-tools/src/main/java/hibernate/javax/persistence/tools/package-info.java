@@ -24,8 +24,8 @@
  * <ul>
  *   <li>{@link hibernate.javax.persistence.tools.HibernateEntityModelLinter} &ndash; inspects
  *       Java Persistence entities for structural defects, mapping anti-patterns, and bad practices.</li>
- *   <li>{@link hibernate.javax.persistence.tools.HibernateNamedQueryLinter} &ndash; submits
- *       declared named JPQL queries and stored procedures to the Hibernate-backed parser and returns lint diagnostics.</li>
+ *   <li>{@link hibernate.javax.persistence.tools.HibernateNamedQueryLinter} &ndash; uses Hibernate's AST query
+ *       translator and procedure-call metadata to lint named queries, stored procedures, and parameter names.</li>
  *   <li>{@link hibernate.javax.persistence.tools.HibernateSchemaExporter} &ndash; generates
  *       offline database schema DDL scripts ({@code CREATE}, {@code DROP}, or {@code BOTH}) from entity mappings,
  *       supporting modular cross-project DDL export with schema filtering for owned tables.</li>

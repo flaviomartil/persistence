@@ -16,149 +16,229 @@
 
 package hibernate.javax.persistence.tools;
 
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
-import persistence.tools.NamedObjectDescriptor;
-import persistence.tools.NamedObjectParser;
 
-import javax.persistence.*;
-import java.util.ArrayList;
+import javax.persistence.Entity;
+import javax.persistence.Id;
+import javax.persistence.NamedQueries;
+import javax.persistence.NamedQuery;
+import javax.persistence.NamedStoredProcedureQueries;
+import javax.persistence.NamedStoredProcedureQuery;
+import javax.persistence.ParameterMode;
+import javax.persistence.StoredProcedureParameter;
+import javax.persistence.Table;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HibernateNamedQueryLinterTest {
 
-    @NamedQuery(name = "Single.findAll", query = "SELECT e FROM SingleDeclarations e")
-    @NamedStoredProcedureQuery(
-        name = "Single.archive",
-        procedureName = "sp_archive",
-        parameters = {
-            @StoredProcedureParameter(name = "id", type = Long.class),
-            @StoredProcedureParameter(name = "", type = String.class),
-            @StoredProcedureParameter(name = " ", type = String.class),
-            @StoredProcedureParameter(name = "id", type = Long.class)
-        }
-    )
-    public static class SingleDeclarations {
-    }
-
-    @NamedQueries({
-        @NamedQuery(name = "Container.findAll", query = "SELECT e FROM ContainerDeclarations e"),
-        @NamedQuery(name = "Container.invalid", query = "INVALID JPQL")
-    })
-    @NamedStoredProcedureQueries({
-        @NamedStoredProcedureQuery(
-            name = "Container.archive",
-            procedureName = "sp_archive",
-            parameters = @StoredProcedureParameter(name = "id", type = Long.class)
-        ),
-        @NamedStoredProcedureQuery(name = "Container.invalid", procedureName = "sp_invalid")
-    })
-    public static class ContainerDeclarations {
+    @Test
+    void of_withNullEntityClassNames_throwsNullPointerException() {
+        assertThatThrownBy(() -> HibernateNamedQueryLinter.of(null, Collections.emptyMap(), getClass().getClassLoader()))
+            .isInstanceOf(NullPointerException.class);
     }
 
     @Test
-    void lintEntityQueries_extractsSingleDeclarationsAndFiltersProcedureParameters() {
-        RecordingParser parser = new RecordingParser();
-        HibernateNamedQueryLinter linter = newLinter();
-
-        linter.lintEntityQueries(SingleDeclarations.class, parser, new ArrayList<>());
-
-        assertThat(parser.queries).containsExactly(
-            new QueryCall("Single.findAll", "SELECT e FROM SingleDeclarations e")
-        );
-        assertThat(parser.procedures).containsExactly(
-            new ProcedureCall("Single.archive", "sp_archive", Set.of("id"))
-        );
+    void of_withNullClassLoader_throwsNullPointerException() {
+        assertThatThrownBy(() -> HibernateNamedQueryLinter.of(List.of("SomeClass"), Collections.emptyMap(), null))
+            .isInstanceOf(NullPointerException.class);
     }
 
     @Test
-    void lintEntityQueries_extractsContainerDeclarationsAndReportsInvalidOnes() {
-        RecordingParser parser = new RecordingParser();
-        List<LintDiagnostic> diagnostics = new ArrayList<>();
-
-        newLinter().lintEntityQueries(ContainerDeclarations.class, parser, diagnostics);
-
-        assertThat(parser.queries).containsExactly(
-            new QueryCall("Container.findAll", "SELECT e FROM ContainerDeclarations e"),
-            new QueryCall("Container.invalid", "INVALID JPQL")
-        );
-        assertThat(parser.procedures).containsExactly(
-            new ProcedureCall("Container.archive", "sp_archive", Set.of("id")),
-            new ProcedureCall("Container.invalid", "sp_invalid", Set.of())
-        );
-        assertThat(diagnostics).hasSize(2);
-        assertThat(diagnostics.get(0)).satisfies(diagnostic -> {
-            assertThat(diagnostic.severity()).isEqualTo(LintSeverity.ERROR);
-            assertThat(diagnostic.ruleId()).isEqualTo("JPQL001");
-            assertThat(diagnostic.className()).isEqualTo(ContainerDeclarations.class.getName());
-            assertThat(diagnostic.attributeName()).isEqualTo("Container.invalid");
-            assertThat(diagnostic.message()).isEqualTo("Invalid query syntax");
-        });
-        assertThat(diagnostics.get(1)).satisfies(diagnostic -> {
-            assertThat(diagnostic.severity()).isEqualTo(LintSeverity.ERROR);
-            assertThat(diagnostic.ruleId()).isEqualTo("JPQL002");
-            assertThat(diagnostic.className()).isEqualTo(ContainerDeclarations.class.getName());
-            assertThat(diagnostic.attributeName()).isEqualTo("Container.invalid");
-            assertThat(diagnostic.message()).isEqualTo("Invalid stored procedure");
-        });
-    }
-
-    @Test
-    void lint_withValidEntityAndSeverityOverrides_returnsNoDiagnostics() {
+    void lint_withEmptyEntityList_returnsEmptyDiagnostics() {
         HibernateNamedQueryLinter linter = HibernateNamedQueryLinter.of(
-            List.of(TestEntity.class.getName()),
-            Map.of("hibernate.dialect", "org.hibernate.dialect.H2Dialect"),
+            List.of(),
+            null,
             getClass().getClassLoader()
         );
 
-        assertThat(linter.lint(Map.of("JPQL001", LintSeverity.WARNING))).isEmpty();
+        assertThat(linter.lint()).isEmpty();
     }
 
     @Test
-    void lint_withNoEntities_returnsEmptyList() {
-        assertThat(newLinter().lint()).isEmpty();
+    void lint_withValidQueriesAndStoredProcedures_returnsNoDiagnostics() {
+        HibernateNamedQueryLinter linter = HibernateNamedQueryLinter.of(
+            List.of(ValidQueryEntity.class.getName()),
+            Map.of("hibernate.format_sql", "true"),
+            getClass().getClassLoader()
+        );
+
+        assertThat(linter.lint()).isEmpty();
     }
 
-    private static HibernateNamedQueryLinter newLinter() {
-        return HibernateNamedQueryLinter.of(List.of(), Map.of(), HibernateNamedQueryLinterTest.class.getClassLoader());
+    @Test
+    void lint_withInvalidQueryAndNonCamelCaseParameters_reportsDiagnosticsWithDeclaringClass() {
+        HibernateNamedQueryLinter linter = HibernateNamedQueryLinter.of(
+            List.of(ValidQueryEntity.class.getName(), InvalidQueryEntity.class.getName()),
+            Collections.emptyMap(),
+            getClass().getClassLoader()
+        );
+
+        List<LintDiagnostic> diagnostics = linter.lint();
+
+        // 1. Broken JPQL path -> JPQL001 (ERROR)
+        assertThat(diagnostics)
+            .filteredOn(d -> "JPQL001".equals(d.ruleId()))
+            .singleElement()
+            .satisfies(d -> {
+                assertThat(d.severity()).isEqualTo(LintSeverity.ERROR);
+                assertThat(d.className()).isEqualTo(InvalidQueryEntity.class.getName());
+                assertThat(d.attributeName()).isEqualTo("InvalidQueryEntity.brokenPath");
+                assertThat(d.message()).isNotBlank();
+            });
+
+        // 2. Non-camelCase query & procedure parameters -> JPQL003 (WARNING)
+        assertThat(diagnostics)
+            .filteredOn(d -> "JPQL003".equals(d.ruleId()))
+            .hasSize(2)
+            .allSatisfy(d -> {
+                assertThat(d.severity()).isEqualTo(LintSeverity.WARNING);
+                assertThat(d.className()).isEqualTo(InvalidQueryEntity.class.getName());
+            })
+            .extracting(LintDiagnostic::attributeName, LintDiagnostic::message)
+            .containsExactlyInAnyOrder(
+                Tuple.tuple(
+                    "InvalidQueryEntity.snakeCaseParam",
+                    "Parameter ':user_code' breaks strict camelCase style conventions."
+                ),
+                Tuple.tuple(
+                    "InvalidQueryEntity.badProcParam",
+                    "Parameter ':proc_param' breaks strict camelCase style conventions."
+                )
+            );
     }
 
-    private record QueryCall(String name, String query) {
+    @Test
+    void lint_withSeverityOverrides_remapsAndSuppressesRules() {
+        HibernateNamedQueryLinter linter = HibernateNamedQueryLinter.of(
+            List.of(InvalidQueryEntity.class.getName()),
+            Collections.emptyMap(),
+            getClass().getClassLoader()
+        );
+
+        Map<String, LintSeverity> overrides = Map.of(
+            "JPQL001", LintSeverity.OFF,
+            "JPQL003", LintSeverity.ERROR
+        );
+
+        List<LintDiagnostic> diagnostics = linter.lint(overrides);
+
+        assertThat(diagnostics)
+            .hasSize(2)
+            .allSatisfy(d -> {
+                assertThat(d.ruleId()).isEqualTo("JPQL003");
+                assertThat(d.severity()).isEqualTo(LintSeverity.ERROR);
+            });
     }
 
-    private record ProcedureCall(String name, String procedureName, Set<String> parameterNames) {
+    @Test
+    void lint_withMissingEntityClass_throwsIllegalArgumentException() {
+        HibernateNamedQueryLinter linter = HibernateNamedQueryLinter.of(
+            List.of("hibernate.javax.persistence.tools.NonExistentEntity"),
+            Collections.emptyMap(),
+            getClass().getClassLoader()
+        );
+
+        assertThatThrownBy(linter::lint)
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("NonExistentEntity");
     }
 
-    private static class RecordingParser implements NamedObjectParser {
+    // --- Test Entities ---
 
-        private final List<QueryCall> queries = new ArrayList<>();
-        private final List<ProcedureCall> procedures = new ArrayList<>();
-
-        @Override
-        public NamedObjectDescriptor parseQuery(String name, String query) {
-            queries.add(new QueryCall(name, query));
-            if ("INVALID JPQL".equals(query)) {
-                throw new IllegalArgumentException("Invalid query syntax");
+    @Entity(name = "ValidQueryEntity")
+    @Table(name = "valid_query_entity")
+    @NamedQueries({
+        @NamedQuery(
+            name = "ValidQueryEntity.findAll",
+            query = "SELECT v FROM ValidQueryEntity v"
+        ),
+        @NamedQuery(
+            name = "ValidQueryEntity.findByCode",
+            query = "SELECT v FROM ValidQueryEntity v WHERE v.code = :entityCode"
+        )
+    })
+    @NamedStoredProcedureQueries({
+        @NamedStoredProcedureQuery(
+            name = "ValidQueryEntity.archiveProc",
+            procedureName = "sp_archive_valid",
+            parameters = {
+                @StoredProcedureParameter(name = "cutoffDate", type = String.class, mode = ParameterMode.IN)
             }
-            return null;
+        )
+    })
+    public static class ValidQueryEntity {
+
+        @Id
+        private Long id;
+
+        private String code;
+
+        public Long getId() {
+            return id;
         }
 
-        @Override
-        public NamedObjectDescriptor parseStoredProcedure(String name, String procedureName, Set<String> parameterNames) {
-            procedures.add(new ProcedureCall(name, procedureName, Set.copyOf(parameterNames)));
-            if ("sp_invalid".equals(procedureName)) {
-                throw new IllegalArgumentException("Invalid stored procedure");
-            }
-            return null;
+        public void setId(Long id) {
+            this.id = id;
         }
 
-        @Override
-        public void close() {
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
         }
     }
+
+    @Entity(name = "InvalidQueryEntity")
+    @Table(name = "invalid_query_entity")
+    @NamedQueries({
+        @NamedQuery(
+            name = "InvalidQueryEntity.brokenPath",
+            query = "SELECT i FROM InvalidQueryEntity i WHERE i.nonExistentField = :validParam"
+        ),
+        @NamedQuery(
+            name = "InvalidQueryEntity.snakeCaseParam",
+            query = "SELECT i FROM InvalidQueryEntity i WHERE i.code = :user_code"
+        )
+    })
+    @NamedStoredProcedureQuery(
+        name = "InvalidQueryEntity.badProcParam",
+        procedureName = "sp_bad_param",
+        parameters = {
+            @StoredProcedureParameter(name = "proc_param", type = String.class, mode = ParameterMode.IN)
+        }
+    )
+    public static class InvalidQueryEntity {
+
+        @Id
+        private Long id;
+
+        private String code;
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
+        }
+    }
+
 }

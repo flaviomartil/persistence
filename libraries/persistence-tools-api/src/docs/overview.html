@@ -49,8 +49,8 @@
         at build time to detect mapping anti-patterns, structural errors, and performance pitfalls.
     </li>
     <li>
-        <strong>{@link persistence.tools.NamedQueryLinter}</strong> &mdash; Statically inspects named JPQL queries
-        and stored procedure declarations and reports validation findings as lint diagnostics.
+        <strong>{@link persistence.tools.NamedQueryLinter}</strong> &mdash; Inspects named-query and stored-procedure
+        declarations using provider-specific checks and reports findings as lint diagnostics.
     </li>
     <li>
         <strong>{@link persistence.tools.LintDiagnostic}</strong> &mdash; Immutable diagnostic record shared by both
@@ -66,8 +66,8 @@
         stored procedure declarations against the entity metamodel, returning metadata descriptors rather than lint diagnostics.
     </li>
     <li>
-        <strong>{@link persistence.tools.NamedObjectDescriptor}</strong> &mdash; Immutable descriptor encapsulating
-        the validation results, target type, query/procedure name, and extracted parameter definitions.
+        <strong>{@link persistence.tools.NamedObjectDescriptor}</strong> &mdash; Immutable descriptor containing
+        parsed named-object metadata, including its type, logical name, value, and discovered parameters.
     </li>
     <li>
         <strong>{@link persistence.tools.NamedObjectType}</strong> &mdash; Enumeration classifying named persistence
@@ -211,7 +211,9 @@ for (LintDiagnostic diagnostic : findings) {
     Obtain a named-query linter factory for the target JPA version via
     {@link persistence.tools.spi.NamedQueryLinterFactory#newNamedQueryLinterFactory(String)}.
     A matching provider implementation must be installed and available to the selected service discovery mechanism.
-    The factory settings configure the provider; per-rule severity overrides are supplied separately when linting:
+    The provider defines the supported checks and validation behavior; consult its documentation for details,
+    including database interaction and bootstrap behavior. Factory settings configure the provider, while per-rule
+    severity overrides are supplied separately when linting:
 </p>
 <pre>{@code
 NamedQueryLinterFactory factory = NamedQueryLinterFactory.newNamedQueryLinterFactory("3.1");
@@ -223,13 +225,20 @@ for (LintDiagnostic diagnostic : findings) {
     System.out.println(diagnostic.ruleId() + " [" + diagnostic.className() + "]: " + diagnostic.message());
 }
 }</pre>
+<p>
+    The API does not require every provider to check the same declaration forms or conditions. An empty findings list
+    means that no diagnostics were reported, not necessarily that every declaration was checked. Provider
+    initialization or metadata bootstrap failures may propagate as exceptions rather than being returned as findings.
+</p>
 
 <h3>Per-Rule Severity Overrides</h3>
 <p>
-    Both {@link persistence.tools.EntityModelLinter} and {@link persistence.tools.NamedQueryLinter} accept a map
-    of provider-defined rule IDs to {@link persistence.tools.LintSeverity} values. Passing an empty or {@code null}
-    map uses each rule's default severity; mapping a rule to {@link persistence.tools.LintSeverity#OFF} suppresses
-    its findings. These lint-time overrides are distinct from the provider-specific settings map passed to a factory.
+    Both {@link persistence.tools.EntityModelLinter} and {@link persistence.tools.NamedQueryLinter} accept per-rule
+    {@link persistence.tools.LintSeverity} overrides. For named-query linting, rule IDs and default severities are
+    provider-defined, so consult the provider's documentation. Passing an empty or {@code null} map uses each rule's
+    default severity; a missing rule entry or {@code null} value also leaves that rule's default in effect. Mapping a
+    rule to {@link persistence.tools.LintSeverity#OFF} suppresses its findings but does not specify whether validation
+    is performed. These lint-time overrides are distinct from the provider-specific settings map passed to a factory.
 </p>
 
 <h3>Named Query and Stored Procedure Validation</h3>
@@ -237,8 +246,9 @@ for (LintDiagnostic diagnostic : findings) {
     Obtain a parser factory via
     {@link persistence.tools.spi.NamedObjectParserFactory#newNamedObjectParserFactory(String)}.
     Parsers can be created with default settings or with custom configuration settings. Parsing returns
-    {@link persistence.tools.NamedObjectDescriptor} metadata; unlike the linter APIs, these results are not
-    {@link persistence.tools.LintDiagnostic} findings:
+    {@link persistence.tools.NamedObjectDescriptor} metadata; this parser API is separate from
+    {@link persistence.tools.NamedQueryLinter}, and its results are not {@link persistence.tools.LintDiagnostic}
+    findings:
 </p>
 <pre>{@code
 NamedObjectParserFactory factory = NamedObjectParserFactory.newNamedObjectParserFactory("3.1");

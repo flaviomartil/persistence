@@ -59,7 +59,7 @@ public class HibernateNamedQueryLinterFactory extends HibernatePersistenceLinter
      * A {@code null} settings map is treated as empty by the linter.
      *
      * @param entityClassNames fully qualified entity class names to inspect
-     * @param settings Hibernate parser settings; may be {@code null}
+     * @param settings Hibernate bootstrap settings; may be {@code null}
      * @return a Hibernate ORM&nbsp;6 named-query linter
      * @throws NullPointerException if {@code entityClassNames}, an entity name, a setting key or value,
      *                              or the current thread's context class loader is {@code null}

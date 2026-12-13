@@ -18,19 +18,18 @@ package hibernate.base.persistence.tools;
 
 import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
-import persistence.tools.NamedObjectParser;
 import persistence.tools.NamedQueryLinter;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Method;
+import java.util.*;
+import java.util.regex.Pattern;
 
 /**
- * Base template implementation of {@link NamedQueryLinter} that manages the underlying
- * {@link NamedObjectParser} lifecycle and applies per-rule {@link LintSeverity} overrides.
- * Entity class names, parser settings, and the class loader are retained as immutable
+ * Base template implementation of {@link NamedQueryLinter} that retains the configured entity
+ * class names, Hibernate settings, and class loader, and applies per-rule
+ * {@link LintSeverity} overrides.
+ * Entity class names, settings, and the class loader are retained as immutable
  * snapshots for each linter instance.
  * Named-query rules use their declared default severities unless overridden by rule ID; mapping
  * a rule to {@link LintSeverity#OFF} suppresses its findings.
@@ -39,16 +38,32 @@ import java.util.Set;
  */
 public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
 
+    private static final Set<String> SINGLE_DECLARATION_ANNOTATIONS = Set.of(
+        "jakarta.persistence.NamedQuery",
+        "javax.persistence.NamedQuery",
+        "jakarta.persistence.NamedStoredProcedureQuery",
+        "javax.persistence.NamedStoredProcedureQuery"
+    );
+
+    private static final Set<String> CONTAINER_DECLARATION_ANNOTATIONS = Set.of(
+        "jakarta.persistence.NamedQueries",
+        "javax.persistence.NamedQueries",
+        "jakarta.persistence.NamedStoredProcedureQueries",
+        "javax.persistence.NamedStoredProcedureQueries"
+    );
+
+    private static final Pattern CAMEL_CASE_PATTERN = Pattern.compile("^[a-z][a-zA-Z0-9]*$");
+
     private final List<String> entityClassNames;
-    private final Map<String, Object> parserSettings;
+    private final Map<String, Object> settings;
     private final ClassLoader classLoader;
 
     /**
-     * Creates a linter for the configured entity classes and provider parser.
+     * Creates a linter for the configured entity classes and provider's Hibernate bootstrap.
      * The entity names and settings are copied; {@code null} settings are treated as empty.
      *
      * @param entityClassNames fully qualified entity class names to inspect; must not be {@code null}
-     * @param settings provider-specific parser settings; may be {@code null}
+     * @param settings provider-specific Hibernate settings; may be {@code null}
      * @param classLoader class loader used to load entity classes; must not be {@code null}
      * @throws NullPointerException if {@code entityClassNames}, an entity name, a setting key or value,
      *                              or {@code classLoader} is {@code null}
@@ -58,7 +73,7 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
                                        ClassLoader classLoader) {
         this.entityClassNames = List.copyOf(Objects.requireNonNull(entityClassNames, "entityClassNames must not be null"));
         this.classLoader = Objects.requireNonNull(classLoader, "classLoader must not be null");
-        this.parserSettings = settings != null ? Map.copyOf(settings) : Map.of();
+        this.settings = settings != null ? Map.copyOf(settings) : Map.of();
     }
 
     /**
@@ -71,12 +86,12 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
     }
 
     /**
-     * Returns the immutable snapshot of provider-specific parser settings.
+     * Returns the immutable snapshot of provider-specific Hibernate settings.
      *
-     * @return the parser settings, with string values exposed as objects for the parser API
+     * @return the Hibernate settings, with string values exposed as objects for the Hibernate API
      */
-    protected Map<String, Object> getParserSettings() {
-        return parserSettings;
+    protected Map<String, Object> getSettings() {
+        return settings;
     }
 
     /**
@@ -92,14 +107,13 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
      * {@inheritDoc}
      *
      * <p>If no entity class names are configured, this method returns an empty list without
-     * creating a parser. Otherwise it loads each class without initializing it, uses one parser
-     * for the configured classes, closes that parser, and applies the supplied severity overrides.
-     * Parser initialization or close failures and entity class-loading failures are surfaced as
-     * {@link IllegalStateException}; failures reported while parsing individual declarations are
-     * recorded as diagnostics by the validation helpers.</p>
+     * bootstrapping Hibernate. Otherwise, it loads the configured classes without initialization
+     * to associate declarations with their entity classes, delegates Hibernate-native validation
+     * to {@link #lintQueries(List)}, and applies the supplied severity overrides. Hibernate
+     * metadata bootstrap failures propagate; failures found while processing individual
+     * declarations are recorded as diagnostics.</p>
      *
-     * @throws IllegalStateException if the parser cannot be initialized or closed, or an entity
-     *                                class cannot be loaded
+     * @throws IllegalArgumentException if a configured entity class cannot be loaded
      */
     @Override
     public final List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides) {
@@ -108,89 +122,79 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
         }
 
         List<LintDiagnostic> diagnostics = new ArrayList<>();
-        try (NamedObjectParser parser = createNamedObjectParser()) {
-            for (String className : entityClassNames) {
-                Class<?> entityClass = loadEntityClass(className);
-                lintEntityQueries(entityClass, parser, diagnostics);
-            }
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to initialize or close NamedObjectParser during query linting", e);
-        }
+        lintQueries(diagnostics);
 
         return HibernateUtil.applySeverityOverrides(diagnostics, severityOverrides);
     }
 
     /**
-     * Creates the provider-specific {@link NamedObjectParser} bound to the configured entities.
-     * The parser is owned by {@link #lint(Map)} and is closed after the configured classes have
-     * been processed.
+     * Bootstraps Hibernate metadata for the configured entities and validates discovered named
+     * queries and stored procedure definitions using the provider's Hibernate APIs. Implementations
+     * add declaration-level failures and parameter-naming findings to {@code diagnostics}.
      *
-     * @return a configured {@link NamedObjectParser} instance
+     * @param diagnostics mutable list collecting discovered {@link LintDiagnostic} findings
      */
-    protected abstract NamedObjectParser createNamedObjectParser();
+    protected abstract void lintQueries(List<LintDiagnostic> diagnostics);
 
     /**
-     * Extracts {@code @NamedQuery} and {@code @NamedStoredProcedureQuery} declarations from
-     * {@code entityClass}, passes each declaration to {@code parser}, and records parser failures
-     * in {@code diagnostics}. Provider implementations determine the validation performed for
-     * each kind of declaration.
+     * Validates a collection of parameter names against strict camelCase conventions (a lowercase
+     * ASCII letter followed by zero or more ASCII letters or digits), emitting a
+     * {@link QueryLintRule#NON_CAMEL_CASE_PARAMETER} warning for each violation.
      *
-     * @param entityClass the compiled JPA entity or mapped superclass to inspect
-     * @param parser      the active {@link NamedObjectParser}
-     * @param diagnostics mutable list collecting discovered {@link LintDiagnostic} records
+     * @param className       the declaring entity class name
+     * @param declarationName the logical name of the named query or stored procedure
+     * @param parameterNames  the parameter names to inspect
+     * @param diagnostics     the mutable list collecting discovered {@link LintDiagnostic} findings
      */
-    protected abstract void lintEntityQueries(Class<?> entityClass,
-                                              NamedObjectParser parser,
-                                              List<LintDiagnostic> diagnostics);
-
-    /**
-     * Passes a named JPQL query to the parser and records a
-     * {@link QueryLintRule#INVALID_NAMED_QUERY} diagnostic if parsing fails.
-     * The parser may compile and semantically validate the query according to its provider.
-     *
-     * @param parser      parser used to process the query
-     * @param className   fully qualified name of the declaring entity class
-     * @param queryName   logical name of the declared query
-     * @param queryString JPQL text to pass to the parser
-     * @param diagnostics mutable list receiving a diagnostic if parsing fails
-     */
-    protected final void validateQuery(NamedObjectParser parser,
-                                       String className,
-                                       String queryName,
-                                       String queryString,
-                                       List<LintDiagnostic> diagnostics) {
-        try {
-            parser.parseQuery(queryName, queryString);
-        } catch (Exception e) {
-            String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-            diagnostics.add(QueryLintRule.INVALID_NAMED_QUERY.diagnostic(className, queryName, message));
+    protected final void checkParameterNaming(String className,
+                                              String declarationName,
+                                              Iterable<String> parameterNames,
+                                              List<LintDiagnostic> diagnostics) {
+        if (parameterNames == null) {
+            return;
+        }
+        for (String param : parameterNames) {
+            if (param != null && !param.isBlank() && !CAMEL_CASE_PATTERN.matcher(param).matches()) {
+                diagnostics.add(QueryLintRule.NON_CAMEL_CASE_PARAMETER.diagnostic(
+                    className,
+                    declarationName,
+                    "Parameter ':" + param + "' breaks strict camelCase style conventions."
+                ));
+            }
         }
     }
 
     /**
-     * Passes a stored procedure declaration to the parser and records a
-     * {@link QueryLintRule#INVALID_STORED_PROCEDURE} diagnostic if the parser reports a failure.
-     * Whether this operation validates beyond creating a descriptor is provider-specific.
+     * Inspects all configured entity classes in a namespace-agnostic manner and maps
+     * each {@code @NamedQuery} and {@code @NamedStoredProcedureQuery} logical name
+     * to its declaring entity class name.
      *
-     * @param parser         parser used to process the declaration
-     * @param className      fully qualified name of the declaring entity class
-     * @param logicalName    logical name of the stored procedure declaration
-     * @param procedureName  database procedure name from the declaration
-     * @param parameterNames declared parameter names
-     * @param diagnostics    mutable list receiving a diagnostic if parsing fails
+     * @return an unmodifiable map of declaration name to fully qualified declaring class name
      */
-    protected final void validateStoredProcedure(NamedObjectParser parser,
-                                                 String className,
-                                                 String logicalName,
-                                                 String procedureName,
-                                                 Set<String> parameterNames,
-                                                 List<LintDiagnostic> diagnostics) {
-        try {
-            parser.parseStoredProcedure(logicalName, procedureName, parameterNames);
-        } catch (Exception e) {
-            String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-            diagnostics.add(QueryLintRule.INVALID_STORED_PROCEDURE.diagnostic(className, logicalName, message));
+    protected final Map<String, String> mapDeclarationsToClasses() {
+        Map<String, String> map = new HashMap<>();
+        for (String className : entityClassNames) {
+            Class<?> entityClass = loadEntityClass(className);
+            for (Annotation annotation : entityClass.getAnnotations()) {
+                String annotationType = annotation.annotationType().getName();
+                if (SINGLE_DECLARATION_ANNOTATIONS.contains(annotationType)) {
+                    extractName(annotation).ifPresent(name -> map.put(name, className));
+                } else if (CONTAINER_DECLARATION_ANNOTATIONS.contains(annotationType)) {
+                    extractContainerEntries(annotation)
+                        .forEach(entry -> extractName(entry).ifPresent(name -> map.put(name, className)));
+                }
+            }
         }
+        return Collections.unmodifiableMap(map);
+    }
+
+    /**
+     * Resolves a fallback entity name when a declaration cannot be attributed to a specific class.
+     *
+     * @return the single entity class name when only one entity is configured, or {@code "<persistence-unit>"}
+     */
+    protected final String resolveFallbackEntityName() {
+        return entityClassNames.size() == 1 ? entityClassNames.get(0) : "<persistence-unit>";
     }
 
     private Class<?> loadEntityClass(String className) {
@@ -198,6 +202,31 @@ public abstract class AbstractNamedQueryLinter implements NamedQueryLinter {
             return Class.forName(className, false, classLoader);
         } catch (ClassNotFoundException e) {
             throw new IllegalArgumentException("Unable to load entity class: " + className, e);
+        }
+    }
+
+    private static Optional<String> extractName(Annotation annotation) {
+        try {
+            Method nameMethod = annotation.annotationType().getMethod("name");
+            Object result = nameMethod.invoke(annotation);
+            return result != null && !result.toString().isBlank()
+                ? Optional.of(result.toString())
+                : Optional.empty();
+        } catch (ReflectiveOperationException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static List<Annotation> extractContainerEntries(Annotation containerAnnotation) {
+        try {
+            Method valueMethod = containerAnnotation.annotationType().getMethod("value");
+            Object result = valueMethod.invoke(containerAnnotation);
+            if (result instanceof Annotation[] entries) {
+                return List.of(entries);
+            }
+            return List.of();
+        } catch (ReflectiveOperationException e) {
+            return List.of();
         }
     }
 

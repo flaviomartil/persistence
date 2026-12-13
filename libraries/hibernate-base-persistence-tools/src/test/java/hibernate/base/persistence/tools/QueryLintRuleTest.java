@@ -31,6 +31,9 @@ class QueryLintRuleTest {
 
         assertThat(QueryLintRule.INVALID_STORED_PROCEDURE.ruleId()).isEqualTo("JPQL002");
         assertThat(QueryLintRule.INVALID_STORED_PROCEDURE.defaultSeverity()).isEqualTo(LintSeverity.ERROR);
+
+        assertThat(QueryLintRule.NON_CAMEL_CASE_PARAMETER.ruleId()).isEqualTo("JPQL003");
+        assertThat(QueryLintRule.NON_CAMEL_CASE_PARAMETER.defaultSeverity()).isEqualTo(LintSeverity.WARNING);
     }
 
     @Test
@@ -61,6 +64,21 @@ class QueryLintRuleTest {
         assertThat(diagnostic.className()).isEqualTo("com.example.Order");
         assertThat(diagnostic.attributeName()).isEqualTo("Order.archiveOrders");
         assertThat(diagnostic.message()).isEqualTo("Invalid stored procedure parameter mapping");
+    }
+
+    @Test
+    void shouldCreateDiagnosticForNonCamelCaseParameter() {
+        LintDiagnostic diagnostic = QueryLintRule.NON_CAMEL_CASE_PARAMETER.diagnostic(
+            "com.example.Order",
+            "Order.findByStatus",
+            "Parameter ':order_status' breaks strict camelCase style conventions."
+        );
+
+        assertThat(diagnostic.severity()).isEqualTo(LintSeverity.WARNING);
+        assertThat(diagnostic.ruleId()).isEqualTo("JPQL003");
+        assertThat(diagnostic.className()).isEqualTo("com.example.Order");
+        assertThat(diagnostic.attributeName()).isEqualTo("Order.findByStatus");
+        assertThat(diagnostic.message()).isEqualTo("Parameter ':order_status' breaks strict camelCase style conventions.");
     }
 
 }

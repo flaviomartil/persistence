@@ -28,6 +28,10 @@ import java.util.Map;
  * <p>Concrete provider implementations are discovered at runtime via {@link java.util.ServiceLoader}
  * using the static {@code newNamedQueryLinterFactory} lookup methods.</p>
  *
+ * <p>Settings supplied when creating a linter configure provider-specific behavior. They are
+ * distinct from per-rule severity overrides, which are supplied to
+ * {@link NamedQueryLinter#lint(java.util.Map)}.</p>
+ *
  * @since 4.4.0
  * @see NamedQueryLinter
  * @see PersistenceLinterFactory
@@ -48,7 +52,8 @@ public interface NamedQueryLinterFactory extends PersistenceLinterFactory {
      * Creates a new {@link NamedQueryLinter} configured with custom provider settings.
      *
      * @param entityClassNames the fully qualified names of the compiled JPA entity classes to inspect
-     * @param settings         provider-specific configuration properties merged over default settings
+     * @param settings         provider-specific configuration properties merged over default settings;
+     *                         these are not per-rule severity overrides
      * @return a configured {@link NamedQueryLinter} instance
      */
     NamedQueryLinter newNamedQueryLinter(List<String> entityClassNames, Map<String, String> settings);

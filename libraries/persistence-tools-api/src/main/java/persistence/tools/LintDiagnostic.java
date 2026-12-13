@@ -23,10 +23,11 @@ package persistence.tools;
  * @param severity      the severity level of the finding (e.g., {@link LintSeverity#ERROR},
  *                      {@link LintSeverity#WARNING}, or {@link LintSeverity#INFO})
  * @param ruleId        the unique identifier of the violated linting rule
- * @param className     the fully qualified name of the inspected entity or embeddable class
- * @param attributeName the name of the affected persistent attribute or declaration, or
- *                      {@code null} if the finding does not apply to a specific attribute or declaration
- * @param message       a human-readable description of the finding and suggested remediation
+ * @param className     the name of the class or provider-defined context associated with the finding;
+ *                      class-specific findings may use the fully qualified name of an entity or embeddable
+ * @param attributeName the name of the affected persistent attribute or declaration, or {@code null}
+ *                      if no specific name is associated with the finding
+ * @param message       a human-readable description of the finding; suggested remediation may be included
  * @since 4.2.0
  * @see EntityModelLinter
  * @see NamedQueryLinter

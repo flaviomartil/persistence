@@ -20,18 +20,19 @@ import persistence.tools.LintDiagnostic;
 import persistence.tools.LintSeverity;
 
 /**
- * Enumerates standard JPA named query and stored procedure parser-failure rules
- * shared across Hibernate reference implementations. Rule IDs can be used as keys
- * in a linter's severity override map.
+ * Enumerates standard JPA named-query and stored-procedure lint rules shared across
+ * Hibernate reference implementations, including declaration-processing errors and
+ * parameter-naming warnings. Rule IDs can be used as keys in a linter's severity
+ * override map.
  *
  * @since 1.4.0
  */
 public enum QueryLintRule {
 
     /**
-     * The provider parser failed to parse a named JPQL query, for example because of a syntax
-     * error or an unresolved entity or attribute path. Identifier: {@code JPQL001}; default
-     * severity: {@link LintSeverity#ERROR}.
+     * Hibernate failed to translate a named JPQL query, for example because of a syntax error or
+     * an unresolved entity or attribute path. Identifier: {@code JPQL001}; default severity:
+     * {@link LintSeverity#ERROR}.
      */
     INVALID_NAMED_QUERY(
         "JPQL001",
@@ -39,13 +40,23 @@ public enum QueryLintRule {
     ),
 
     /**
-     * The provider parser reported a failure while processing a named stored procedure declaration.
-     * This rule does not imply database-side procedure or parameter-mapping validation. Identifier:
-     * {@code JPQL002}; default severity: {@link LintSeverity#ERROR}.
+     * Hibernate reported a failure while resolving a named stored procedure declaration and its
+     * parameter metadata. This rule does not verify the existence or behavior of a database-side
+     * procedure. Identifier: {@code JPQL002}; default severity: {@link LintSeverity#ERROR}.
      */
     INVALID_STORED_PROCEDURE(
         "JPQL002",
         LintSeverity.ERROR
+    ),
+
+    /**
+     * A named-query or named stored-procedure parameter name violates strict camelCase conventions
+     * (a lowercase ASCII letter followed by zero or more ASCII letters or digits). Identifier:
+     * {@code JPQL003}; default severity: {@link LintSeverity#WARNING}.
+     */
+    NON_CAMEL_CASE_PARAMETER(
+        "JPQL003",
+        LintSeverity.WARNING
     );
 
     private final String ruleId;
@@ -81,12 +92,11 @@ public enum QueryLintRule {
     }
 
     /**
-     * Creates a {@link LintDiagnostic} for a parser-reported failure of a named query
-     * or stored procedure declaration.
+     * Creates a {@link LintDiagnostic} for a finding associated with this rule.
      *
      * @param className     the declaring entity or mapped superclass name
-     * @param attributeName the logical name of the {@code @NamedQuery} or {@code @NamedStoredProcedureQuery}
-     * @param message       the detailed parser failure message
+     * @param attributeName the logical name of the named-query or named stored-procedure declaration
+     * @param message       the detailed finding message
      * @return an immutable {@link LintDiagnostic} record
      */
     public LintDiagnostic diagnostic(String className, String attributeName, String message) {
