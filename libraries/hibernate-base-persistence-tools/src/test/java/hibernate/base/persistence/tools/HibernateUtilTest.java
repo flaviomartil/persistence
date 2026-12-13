@@ -18,6 +18,8 @@ package hibernate.base.persistence.tools;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSeverity;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -34,6 +36,47 @@ class HibernateUtilTest {
 
     @TempDir
     Path tempDir;
+
+    @Test
+    void applySeverityOverrides_withNullOrEmptyOverrides_returnsUnchangedDiagnostics() {
+        List<LintDiagnostic> diagnostics = List.of(
+            new LintDiagnostic(LintSeverity.WARNING, "JPA004", "com.example.Order", "items", "Eager fetch")
+        );
+
+        assertThat(HibernateUtil.applySeverityOverrides(diagnostics, null))
+            .containsExactlyElementsOf(diagnostics);
+
+        assertThat(HibernateUtil.applySeverityOverrides(diagnostics, Collections.emptyMap()))
+            .containsExactlyElementsOf(diagnostics);
+    }
+
+    @Test
+    void applySeverityOverrides_remapsSeveritiesAndSuppressesOffRules() {
+        LintDiagnostic d1 = new LintDiagnostic(LintSeverity.WARNING, "JPA004", "com.example.Order", "items", "Eager to-many");
+        LintDiagnostic d2 = new LintDiagnostic(LintSeverity.INFO, "JPA005", "com.example.Order", "customer", "Eager to-one");
+        LintDiagnostic d3 = new LintDiagnostic(LintSeverity.ERROR, "JPQL001", "com.example.Order", "Order.bad", "Syntax error");
+
+        Map<String, LintSeverity> overrides = Map.of(
+            "JPA004", LintSeverity.ERROR,   // Promote WARNING -> ERROR
+            "JPA005", LintSeverity.OFF,     // Suppress INFO -> OFF
+            "JPQL001", LintSeverity.ERROR   // Unchanged severity branch
+        );
+
+        List<LintDiagnostic> result = HibernateUtil.applySeverityOverrides(List.of(d1, d2, d3), overrides);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get(0)).isEqualTo(
+            new LintDiagnostic(LintSeverity.ERROR, "JPA004", "com.example.Order", "items", "Eager to-many")
+        );
+        assertThat(result.get(1)).isSameAs(d3);
+    }
+
+    @Test
+    void applySeverityOverrides_withNullDiagnostics_throwsNullPointerException() {
+        assertThatNullPointerException()
+            .isThrownBy(() -> HibernateUtil.applySeverityOverrides(null, Map.of("JPA001", LintSeverity.OFF)))
+            .withMessage("diagnostics must not be null");
+    }
 
     @Test
     void mergeSettings_twoArgs_overridesDefaultsWithConsumerSettings() {

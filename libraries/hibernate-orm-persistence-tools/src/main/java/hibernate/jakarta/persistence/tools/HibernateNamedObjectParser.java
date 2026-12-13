@@ -38,8 +38,13 @@ import java.util.*;
  * entity mappings, property paths, and function references entirely offline
  * — no live database connection is required.</p>
  *
- * <p>Stored procedure declarations are validated by recording the procedure
- * name and its parameter names into a {@link NamedObjectDescriptor}.</p>
+ * <p>Stored procedure declarations produce a {@link NamedObjectDescriptor} containing the procedure
+ * name and declared parameter names; this operation does not verify that a database procedure or
+ * matching parameter mappings exist.</p>
+ *
+
+ * <p>Hibernate may process named-query metadata during parser bootstrap. If that bootstrap fails,
+ * parser creation fails before per-declaration diagnostics can be collected.</p>
  *
  * <p>Instances are created through the {@link #from(List)} or
  * {@link #from(List, Map)} factory methods. This class implements
@@ -158,7 +163,12 @@ public class HibernateNamedObjectParser implements NamedObjectParser {
         return NamedObjectDescriptor.of(name, queryString, namedParameters, positionalParameters);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * <p>This implementation records the procedure name and parameter names in a descriptor; it
+     * does not inspect the database or validate the procedure's parameter mappings.</p>
+     */
     @Override
     public NamedObjectDescriptor parseStoredProcedure(String name, String procedureName, Set<String> parameterNames) {
         return NamedObjectDescriptor.of(name, procedureName, parameterNames);

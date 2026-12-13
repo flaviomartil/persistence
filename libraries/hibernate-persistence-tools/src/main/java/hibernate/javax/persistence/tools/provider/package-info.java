@@ -27,6 +27,8 @@
  *       abstract base linter factory binding the {@code "javax"} namespace.</li>
  *   <li>{@link hibernate.javax.persistence.tools.provider.HibernateEntityModelLinterFactory} &ndash;
  *       service provider for {@link persistence.tools.spi.EntityModelLinterFactory}.</li>
+ *   <li>{@link hibernate.javax.persistence.tools.provider.HibernateNamedQueryLinterFactory} &ndash;
+ *       service provider for {@link persistence.tools.spi.NamedQueryLinterFactory}.</li>
  *   <li>{@link hibernate.javax.persistence.tools.provider.HibernateSchemaExporterFactory} &ndash;
  *       service provider for {@link persistence.tools.spi.SchemaExporterFactory} supporting modular
  *       cross-project DDL export.</li>

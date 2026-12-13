@@ -23,9 +23,10 @@
     {@code "javax"} namespace) using <strong>Hibernate&nbsp;5</strong>.
 </p>
 <p>
-    This module provides build-time bytecode enhancement, entity model linting, modular cross-project offline DDL schema export,
-    AST-based query and stored procedure validation, and JDBC database schema verification for applications
-    running on Java EE / {@code javax.persistence} baselines.
+    This module provides build-time bytecode enhancement, entity model and named-query linting, modular cross-project
+    offline DDL schema export, Abstract Syntax Tree (AST)-based named JPQL query parsing, stored-procedure descriptor
+    processing, and JDBC database schema verification for applications running on Java EE / {@code javax.persistence}
+    baselines.
 </p>
 
 <h2>Key Capabilities &amp; Implementations</h2>
@@ -46,11 +47,25 @@
     {@link hibernate.base.persistence.tools.HibernateEnhancerOption} enum.
 </p>
 
-<h3>2. Named Query &amp; Stored Procedure Validation</h3>
+<h3>2. Named Query &amp; Stored Procedure Linting and Parsing</h3>
 <p>
-    <strong>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.HibernateNamedObjectParser}</strong> parses and validates
-    named JPQL queries and stored procedure declarations using Hibernate&nbsp;5's Abstract Syntax Tree (AST)
-    query translator against the JPA entity metamodel.
+    <strong>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.HibernateNamedQueryLinter}</strong>
+    reads {@code @NamedQuery}/{@code @NamedQueries} and
+    {@code @NamedStoredProcedureQuery}/{@code @NamedStoredProcedureQueries} declarations from configured entity classes
+    and submits them to the Hibernate-backed parser. Parser-reported named-query failures produce
+    {@code JPQL001} diagnostics; failures reported while processing stored-procedure declarations produce
+    {@code JPQL002} diagnostics. Both rules default to {@link persistence.tools.LintSeverity#ERROR}.
+</p>
+<p>
+    <strong>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.HibernateNamedObjectParser}</strong>
+    parses named JPQL query strings using Hibernate&nbsp;5's Abstract Syntax Tree (AST) query translator against the
+    JPA entity metamodel. Stored-procedure parsing records the procedure name and declared parameter names in a
+    descriptor; it does not check whether a database procedure or matching parameter mappings exist.
+</p>
+<p>
+    The linter creates and closes its parser while processing configured classes. Hibernate may reject named-query
+    metadata during parser bootstrap; such a failure is surfaced as an {@link java.lang.IllegalStateException} before
+    per-declaration diagnostics can be collected.
 </p>
 
 <h3>3. Database Schema Validation</h3>
@@ -67,6 +82,14 @@
     It combines reflection-based class structure checks (e.g.&nbsp;non-final class/method rules, accessible no-arg constructors)
     with JPA association checks (detecting eager fetching on relationships, missing <code>mappedBy</code> attributes,
     and unordered <code>@ManyToMany</code> list collections).
+</p>
+<p>
+    Both linters accept per-rule severity overrides through their lint calls; named-query parser settings are supplied
+    separately when creating that linter.
+    For named-query linting, {@code JPQL001} and {@code JPQL002} can each be assigned another
+    {@link persistence.tools.LintSeverity}; mapping a rule to {@link persistence.tools.LintSeverity#OFF} suppresses
+    its findings. A {@code null} or empty override map leaves default severities in effect, as does a missing or
+    {@code null} mapping for an individual rule.
 </p>
 
 <h3>5. Offline DDL Schema Export</h3>
@@ -146,6 +169,22 @@
     </tr>
     </tbody>
 </table>
+
+<h3>Named Query Linter Configuration</h3>
+<p>
+    With this provider installed, the {@link persistence.tools.spi.NamedQueryLinterFactory} creates a linter for
+    configured entity class names. Its <code>Map&lt;String, String&gt;</code> settings contain Hibernate parser settings,
+    not rule severities; the factory uses the calling thread's context class loader to load the configured classes.
+    Supply per-rule overrides to
+    {@link persistence.tools.NamedQueryLinter#lint(java.util.Map)} instead. For example, callers can change
+    {@code JPQL001} to {@link persistence.tools.LintSeverity#WARNING} and suppress {@code JPQL002} with
+    {@link persistence.tools.LintSeverity#OFF}.
+</p>
+<p>
+    A parser bootstrap failure is not converted into per-query findings. In addition, {@code JPQL002} reflects only
+    a parser-reported failure while processing a declaration; it does not represent database-side procedure or
+    parameter-mapping validation.
+</p>
 
 <h3>Schema Validator Configuration Properties</h3>
 <p>
@@ -283,6 +322,10 @@
         {@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.provider.HibernateEntityModelLinterFactory}
     </li>
     <li>
+        {@link persistence.tools.spi.NamedQueryLinterFactory} &mdash; implemented by
+        {@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.provider.HibernateNamedQueryLinterFactory}
+    </li>
+    <li>
         {@link persistence.tools.spi.NamedObjectParserFactory} &mdash; implemented by
         {@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.provider.HibernateNamedObjectParserFactory}
     </li>
@@ -329,10 +372,10 @@ module com.example.domain {
 <h2>Package Summary</h2>
 <dl>
     <dt>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools}</dt>
-    <dd>Hibernate&nbsp;5 implementations of bytecode enhancement, entity model linting, modular cross-project offline schema export, query parsing, and schema validation.</dd>
+    <dd>Hibernate&nbsp;5 implementations of bytecode enhancement, entity model and named-query linting, modular cross-project offline schema export, query parsing, and schema validation.</dd>
 
     <dt>{@link io.github.jpersist.tools.hibernate/hibernate.javax.persistence.tools.provider}</dt>
-    <dd>ServiceLoader provider factories for Java Persistence tooling under Hibernate&nbsp;5, including modular cross-project DDL export.</dd>
+    <dd>ServiceLoader provider factories for Java Persistence tooling under Hibernate&nbsp;5, including named-query linting and modular cross-project DDL export.</dd>
 </dl>
 </body>
 </html>
