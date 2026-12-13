@@ -19,6 +19,7 @@
  *   <li>{@link persistence.tools.spi.PersistenceServiceProvider}</li>
  *   <li>{@link persistence.tools.spi.PersistenceLinterFactory}</li>
  *   <li>{@link persistence.tools.spi.EntityModelLinterFactory}</li>
+ *   <li>{@link persistence.tools.spi.NamedQueryLinterFactory}</li>
  *   <li>{@link persistence.tools.spi.NamedObjectParserFactory}</li>
  *   <li>{@link persistence.tools.spi.SchemaValidatorFactory}</li>
  *   <li>{@link persistence.tools.spi.SchemaExporterFactory}</li>
@@ -39,6 +40,7 @@ module io.github.jpersist.tools.api {
     uses persistence.tools.spi.PersistenceServiceProvider;
     uses persistence.tools.spi.PersistenceLinterFactory;
     uses persistence.tools.spi.EntityModelLinterFactory;
+    uses persistence.tools.spi.NamedQueryLinterFactory;
     uses persistence.tools.spi.NamedObjectParserFactory;
     uses persistence.tools.spi.SchemaValidatorFactory;
     uses persistence.tools.spi.SchemaExporterFactory;

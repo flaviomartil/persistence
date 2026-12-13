@@ -45,7 +45,7 @@ class EntityModelLinterFactoryTest {
     public static class CustomJakartaEntityModelLinterFactory implements EntityModelLinterFactory {
         @Override
         public EntityModelLinter newEntityModelLinter(List<String> entityClassNames, Map<String, String> settings) {
-            return Collections::emptyList;
+            return severityOverrides -> Collections.emptyList();
         }
 
         @Override
@@ -57,7 +57,7 @@ class EntityModelLinterFactoryTest {
     public static class CustomJavaxEntityModelLinterFactory implements EntityModelLinterFactory {
         @Override
         public EntityModelLinter newEntityModelLinter(List<String> entityClassNames, Map<String, String> settings) {
-            return Collections::emptyList;
+            return severityOverrides -> Collections.emptyList();
         }
 
         @Override
@@ -107,7 +107,7 @@ class EntityModelLinterFactoryTest {
             public EntityModelLinter newEntityModelLinter(List<String> entityClassNames, Map<String, String> settings) {
                 capturedClasses.set(entityClassNames);
                 capturedSettings.set(settings);
-                return Collections::emptyList;
+                return severityOverrides -> Collections.emptyList();
             }
 
             @Override
@@ -134,7 +134,7 @@ class EntityModelLinterFactoryTest {
             public EntityModelLinter newEntityModelLinter(List<String> entityClassNames, Map<String, String> settings) {
                 capturedClasses.set(entityClassNames);
                 capturedSettings.set(settings);
-                return Collections::emptyList;
+                return severityOverrides -> Collections.emptyList();
             }
 
             @Override

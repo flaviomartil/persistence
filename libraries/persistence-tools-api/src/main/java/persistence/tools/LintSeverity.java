@@ -18,14 +18,16 @@ package persistence.tools;
 
 /**
  * Enumerates the severity levels assigned to {@link LintDiagnostic} findings
- * reported by an {@link EntityModelLinter}.
+ * reported by an {@link EntityModelLinter} or a {@link NamedQueryLinter}.
  *
  * <p>Build tools and plugins can use these levels to determine whether to fail
- * the build or emit console warnings.</p>
+ * the build or emit console warnings. {@link #OFF} is never assigned to a
+ * diagnostic; it is used only in per-rule severity overrides to suppress a rule.</p>
  *
  * @since 4.2.0
  * @see LintDiagnostic
  * @see EntityModelLinter
+ * @see NamedQueryLinter
  */
 public enum LintSeverity {
 
@@ -43,6 +45,15 @@ public enum LintSeverity {
     /**
      * Informational suggestion or minor best-practice recommendation.
      */
-    INFO
+    INFO,
+
+    /**
+     * Suppresses a rule when used as a per-rule severity override. Diagnostics
+     * are never reported with this severity; findings for a rule mapped to
+     * {@code OFF} are omitted from the results.
+     *
+     * @since 4.4.0
+     */
+    OFF
 
 }

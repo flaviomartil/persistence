@@ -18,6 +18,7 @@ package hibernate.base.persistence.tools;
 
 import persistence.tools.EntityModelLinter;
 import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSeverity;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -25,6 +26,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -94,7 +96,7 @@ public abstract class AbstractEntityModelLinter implements EntityModelLinter {
      * @throws IllegalArgumentException if an entity class cannot be loaded by the configured class loader
      */
     @Override
-    public final List<LintDiagnostic> lint() {
+    public final List<LintDiagnostic> lint(Map<String, LintSeverity> severityOverrides) {
         List<LintDiagnostic> diagnostics = new ArrayList<>();
 
         for (String className : entityClassNames) {
@@ -107,7 +109,25 @@ public abstract class AbstractEntityModelLinter implements EntityModelLinter {
             lintEntityModel(entityClass, diagnostics);
         }
 
-        return Collections.unmodifiableList(diagnostics);
+        if (severityOverrides == null || severityOverrides.isEmpty()) {
+            return Collections.unmodifiableList(diagnostics);
+        }
+
+        List<LintDiagnostic> overridden = new ArrayList<>(diagnostics.size());
+        for (LintDiagnostic diagnostic : diagnostics) {
+            LintSeverity override = severityOverrides.get(diagnostic.ruleId());
+            if (override == LintSeverity.OFF) {
+                continue;
+            }
+            if (override == null || override == diagnostic.severity()) {
+                overridden.add(diagnostic);
+            } else {
+                overridden.add(new LintDiagnostic(override, diagnostic.ruleId(), diagnostic.className(),
+                    diagnostic.attributeName(), diagnostic.message()));
+            }
+        }
+
+        return Collections.unmodifiableList(overridden);
     }
 
     /**

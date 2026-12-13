@@ -18,8 +18,10 @@ package hibernate.base.persistence.tools;
 
 import org.junit.jupiter.api.Test;
 import persistence.tools.LintDiagnostic;
+import persistence.tools.LintSeverity;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,6 +87,25 @@ class AbstractEntityModelLinterTest {
                 assertThat(d.ruleId()).isEqualTo("JPA003");
                 assertThat(d.attributeName()).isEqualTo("getName");
             });
+    }
+
+    @Test
+    void shouldSuppressOffRulesAndApplySeverityOverrides() {
+        TestEntityModelLinter linter = new TestEntityModelLinter(
+            List.of(FinalNoArgMissingEntity.class.getName()),
+            getClass().getClassLoader(),
+            (entityClass, diagnostics) -> {}
+        );
+
+        assertThat(linter.lint(Map.of("JPA001", LintSeverity.OFF, "JPA002", LintSeverity.WARNING)))
+            .singleElement()
+            .satisfies(d -> {
+                assertThat(d.ruleId()).isEqualTo("JPA002");
+                assertThat(d.severity()).isEqualTo(LintSeverity.WARNING);
+            });
+        assertThat(linter.lint())
+            .extracting(LintDiagnostic::ruleId)
+            .containsExactlyInAnyOrder("JPA001", "JPA002");
     }
 
     @Test

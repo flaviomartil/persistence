@@ -22,8 +22,8 @@ import persistence.tools.PersistenceLinter;
  * Base factory interface for all persistence linter factories.
  *
  * <p>This interface defines the common contract shared by all linter
- * factory types ({@link EntityModelLinterFactory}, {@link NamedObjectParserFactory},
- * {@link SchemaValidatorFactory}). Each implementation declares the
+ * factory types ({@link EntityModelLinterFactory}, {@link NamedQueryLinterFactory},
+ * {@link NamedObjectParserFactory}, {@link SchemaValidatorFactory}). Each implementation declares the
  * persistence namespace it supports (e.g.&nbsp;{@code "javax"} or
  * {@code "jakarta"}) so that the correct strategy can be resolved for
  * the target JPA specification version.</p>
@@ -42,6 +42,7 @@ import persistence.tools.PersistenceLinter;
  * @since 2.1.0
  * @see PersistenceLinter
  * @see EntityModelLinterFactory
+ * @see NamedQueryLinterFactory
  * @see NamedObjectParserFactory
  * @see SchemaValidatorFactory
  */
@@ -103,6 +104,56 @@ public interface PersistenceLinterFactory extends PersistenceServiceProvider {
      */
     static EntityModelLinterFactory newEntityModelLinterFactory(String jpaVersion, ModuleLayer moduleLayer) {
         return newPersistenceLinterFactory(jpaVersion, EntityModelLinterFactory.class, moduleLayer);
+    }
+
+    /**
+     * Convenience method that discovers and returns the
+     * {@link NamedQueryLinterFactory} for the given JPA version using
+     * the thread context class loader.
+     *
+     * @param jpaVersion the JPA specification version (e.g.&nbsp;{@code "3.1"})
+     * @return the matching {@link NamedQueryLinterFactory}
+     * @throws IllegalArgumentException if the version is not recognized
+     * @throws IllegalStateException    if no provider is registered for
+     *                                  the resolved namespace
+     * @since 4.4.0
+     */
+    static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion) {
+        return newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class);
+    }
+
+    /**
+     * Convenience method that discovers and returns the
+     * {@link NamedQueryLinterFactory} for the given JPA version using
+     * the specified {@link ClassLoader}.
+     *
+     * @param jpaVersion  the JPA specification version (e.g.&nbsp;{@code "3.1"})
+     * @param classLoader the class loader used to discover the factory
+     * @return the matching {@link NamedQueryLinterFactory}
+     * @throws IllegalArgumentException if the version is not recognized
+     * @throws IllegalStateException    if no provider is registered for
+     *                                  the resolved namespace
+     * @since 4.4.0
+     */
+    static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion, ClassLoader classLoader) {
+        return newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class, classLoader);
+    }
+
+    /**
+     * Convenience method that discovers and returns the
+     * {@link NamedQueryLinterFactory} for the given JPA version within
+     * the specified {@link ModuleLayer}.
+     *
+     * @param jpaVersion  the JPA specification version (e.g.&nbsp;{@code "3.1"})
+     * @param moduleLayer the module layer used to discover the factory
+     * @return the matching {@link NamedQueryLinterFactory}
+     * @throws IllegalArgumentException if the version is not recognized
+     * @throws IllegalStateException    if no provider is registered for
+     *                                  the resolved namespace
+     * @since 4.4.0
+     */
+    static NamedQueryLinterFactory newNamedQueryLinterFactory(String jpaVersion, ModuleLayer moduleLayer) {
+        return newPersistenceLinterFactory(jpaVersion, NamedQueryLinterFactory.class, moduleLayer);
     }
 
     /**

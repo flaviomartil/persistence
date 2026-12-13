@@ -18,7 +18,7 @@ package persistence.tools;
 
 /**
  * Immutable diagnostic record representing a single JPA mapping or performance
- * issue detected by an {@link EntityModelLinter}.
+ * issue detected by an {@link EntityModelLinter} or a {@link NamedQueryLinter}.
  *
  * @param severity      the severity level of the finding (e.g., {@link LintSeverity#ERROR},
  *                      {@link LintSeverity#WARNING}, or {@link LintSeverity#INFO})
@@ -29,6 +29,7 @@ package persistence.tools;
  * @param message       a human-readable description of the anti-pattern and suggested remediation
  * @since 4.2.0
  * @see EntityModelLinter
+ * @see NamedQueryLinter
  * @see LintSeverity
  */
 public record LintDiagnostic(LintSeverity severity, String ruleId, String className,

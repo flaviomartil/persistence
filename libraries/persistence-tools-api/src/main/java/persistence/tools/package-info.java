@@ -32,6 +32,9 @@
  *       linting diagnostics.</li>
  *   <li>{@link persistence.tools.NamedObjectParser} &ndash; parses and validates named JPQL
  *       queries and stored procedure declarations against the entity metamodel.</li>
+ *   <li>{@link persistence.tools.NamedQueryLinter} &ndash; inspects named JPQL queries and
+ *       stored procedures to statically detect query anti-patterns, with per-rule
+ *       severity overrides including {@link persistence.tools.LintSeverity#OFF} suppression.</li>
  *   <li>{@link persistence.tools.NamedObjectDescriptor} &ndash; immutable descriptor representing
  *       a parsed named query or stored procedure.</li>
  *   <li>{@link persistence.tools.NamedObjectType} &ndash; enumerates the types of parsed
